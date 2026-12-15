@@ -312,25 +312,120 @@
       color: #f3e5c5; font-weight: 700; cursor: pointer; font-family: inherit;
     }
     .title-meta { font-size: 0.8rem; color: #5a3a22; margin: 0 0 14px; }
+
+    /* ===== 聖誕節氛圍（裝飾層一律 pointer-events:none，不擋按鈕） ===== */
+    body.xmas-theme {
+      --gold: #c9a227;
+      --gold-bright: #f0d060;
+      --parchment: #fff6e8;
+      --parchment-dark: #f0e0c4;
+    }
+    body.xmas-theme .ocean-bg {
+      background: linear-gradient(180deg, #0a1628 0%, #1a3050 35%, #2d1810 70%, #1a0f0a 100%);
+    }
+    body.xmas-theme .ocean-bg .sky {
+      background: linear-gradient(180deg, #0a1020 0%, #1a2838 50%, transparent 100%);
+    }
+    .xmas-snow {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+    }
+    .xmas-snow span {
+      position: absolute; top: -12px; color: #fff; opacity: 0.85;
+      animation: xmasFall linear infinite;
+      text-shadow: 0 0 6px rgba(255,255,255,0.8);
+      pointer-events: none;
+      user-select: none;
+    }
+    @keyframes xmasFall {
+      0% { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 0; }
+      10% { opacity: 0.9; }
+      100% { transform: translateY(110vh) translateX(30px) rotate(360deg); opacity: 0.3; }
+    }
+    body.xmas-theme .frame {
+      border-color: #c41e3a;
+      box-shadow:
+        0 0 0 5px #1b5e20,
+        0 0 0 8px #c9a227,
+        0 0 28px rgba(196,30,58,0.35),
+        0 20px 50px rgba(0,0,0,0.55);
+      background: linear-gradient(145deg, #fff8ee 0%, #f5e6c8 55%, #efe0c0 100%);
+    }
+    body.xmas-theme .frame::before {
+      content: "🎄";
+      opacity: 1;
+    }
+    body.xmas-theme .frame::after {
+      content: "🎄";
+      position: absolute; font-size: 22px; top: 12px; right: 16px;
+      opacity: 1; pointer-events: none;
+    }
+    .xmas-lights {
+      position: absolute; left: 12px; right: 12px; top: -2px;
+      height: 10px; display: flex; justify-content: space-between;
+      pointer-events: none; z-index: 2;
+    }
+    .xmas-lights i {
+      width: 8px; height: 8px; border-radius: 50%;
+      display: block;
+      animation: xmasBlink 1.4s ease-in-out infinite;
+      box-shadow: 0 0 8px currentColor;
+    }
+    .xmas-lights i:nth-child(3n) { color: #ff3b3b; background: #ff3b3b; animation-delay: 0s; }
+    .xmas-lights i:nth-child(3n+1) { color: #3ddc84; background: #3ddc84; animation-delay: 0.35s; }
+    .xmas-lights i:nth-child(3n+2) { color: #ffd84d; background: #ffd84d; animation-delay: 0.7s; }
+    @keyframes xmasBlink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.85); }
+    }
+    body.xmas-theme .btn-primary {
+      background: linear-gradient(180deg, #e8c547 0%, #c9a227 45%, #8b1e3f 100%);
+      color: #1a120b;
+      box-shadow: 0 4px 0 #5c1428;
+    }
+    body.xmas-theme .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+    body.xmas-theme .step-tag {
+      color: #8b1e3f;
+    }
+    body.xmas-theme h1, body.xmas-theme .brand-title {
+      text-shadow: 0 0 12px rgba(232,197,71,0.35);
+    }
+    body.xmas-theme .settings-fab,
+    body.xmas-theme .token-hud,
+    body.xmas-theme .frame,
+    body.xmas-theme button,
+    body.xmas-theme a,
+    body.xmas-theme input {
+      /* 確保可點 */
+      pointer-events: auto;
+    }
+    body.xmas-theme .xmas-snow,
+    body.xmas-theme .ocean-bg,
+    body.xmas-theme .xmas-lights {
+      pointer-events: none !important;
+    }
+
   </style>
 </head>
-<body>
+<body class="xmas-theme">
   <div class="ocean-bg" aria-hidden="true">
     <div class="sky"></div>
     <div class="wave w1"></div>
     <div class="wave w2"></div>
     <div class="wave w3"></div>
-    <div class="gull" style="top:18%; animation-duration:18s;">🕊️</div>
-    <div class="gull" style="top:28%; animation-duration:22s; animation-delay:-6s; font-size:14px;">🕊️</div>
-    <div class="gull" style="top:14%; animation-duration:26s; animation-delay:-12s; font-size:16px;">🕊️</div>
+    <div class="gull" style="top:18%; animation-duration:18s;">❄️</div>
+    <div class="gull" style="top:28%; animation-duration:22s; animation-delay:-6s; font-size:14px;">🎄</div>
+    <div class="gull" style="top:14%; animation-duration:26s; animation-delay:-12s; font-size:16px;">⭐</div>
   </div>
+  <div class="xmas-snow" id="xmasSnow" aria-hidden="true"></div>
   <div class="title-lightbox" id="titleLightbox" onclick="if(event.target===this)closeTitleLightbox()">
     <div class="tl-name" id="tlName"></div>
     <img id="tlImg" alt="稱號" />
     <button type="button" class="tl-close" onclick="closeTitleLightbox()">關閉</button>
   </div>
   <button type="button" class="settings-fab" id="settingsFab" onclick="goStep('settings')" title="設定">⚙️</button>
-  <div class="frame" id="frame">
+  <div class="frame" id="frame"><div class="xmas-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="token-hud" title="期貨代幣（大廳貨幣，與局內金額無關）">
       <div class="token-coin" aria-hidden="true">🚢</div>
       <span class="token-amt" id="tokenHudAmt">0</span>
@@ -439,6 +534,36 @@
         <div id="actTasks" style="display:none;margin-top:10px;">
           <p style="font-size:0.8rem;color:#5a3a22;margin-bottom:8px;">每日 0:00（依裝置日期）刷新。完成後可領取代幣。</p>
           <div id="taskList"></div>
+        </div>
+      </div>
+
+      <div class="act-card" style="background:linear-gradient(135deg,rgba(20,40,80,0.55),rgba(180,40,60,0.35));border:2px solid #e8c547;border-radius:12px;padding:12px;margin-bottom:10px;text-align:left;box-shadow:0 0 18px rgba(232,197,71,0.25);">
+        <button type="button" class="activity-long-btn" style="background:linear-gradient(90deg,#c9a227,#8b1e3f);color:#fff;font-weight:800;" onclick="toggleAct('actTfStudio')">🚀 限時！讓 TF STUDIO 成為 NUMBER ONE ▾</button>
+        <div id="actTfStudio" style="display:none;margin-top:12px;">
+          <p style="font-size:0.82rem;color:#f5e6c8;margin:0 0 10px;line-height:1.45;">限時活動：完成 5 項任務可獲得稱號「<strong style="color:#ffe08a;">TF STUDIO 支持者</strong>」。每日可免費轉盤一次。</p>
+          <div style="margin:10px 0 14px;">
+            <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#f0d78c;margin-bottom:4px;">
+              <span>任務進度</span>
+              <span id="tfProgressText">0 / 5</span>
+            </div>
+            <div style="height:14px;border-radius:999px;background:rgba(0,0,0,0.35);overflow:hidden;border:1px solid rgba(232,197,71,0.5);">
+              <div id="tfProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#e8c547,#ff6b6b);transition:width .35s ease;"></div>
+            </div>
+          </div>
+          <div id="tfMissionList" style="margin-bottom:12px;"></div>
+          <div style="text-align:center;margin:12px 0;">
+            <div id="tfWheel" style="width:180px;height:180px;margin:0 auto;border-radius:50%;border:6px solid #e8c547;background:conic-gradient(#c9a227 0 3.6deg,#8b1e3f 3.6deg 21.6deg,#1a3a6e 21.6deg 360deg);box-shadow:0 0 20px rgba(0,0,0,0.35);transition:transform 3s cubic-bezier(.15,.85,.25,1);display:flex;align-items:center;justify-content:center;position:relative;">
+              <div style="width:54px;height:54px;border-radius:50%;background:#1a2744;border:3px solid #e8c547;color:#ffe08a;font-size:0.72rem;font-weight:800;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;z-index:2;">轉盤</div>
+            </div>
+            <div style="font-size:1.2rem;margin-top:-8px;color:#e8c547;">▼</div>
+            <p style="font-size:0.75rem;color:#d4c4a0;margin:6px 0;">93.9%→150　5%→500　1%→1000　0.1%→金融亡球通行證</p>
+            <button type="button" class="btn btn-primary" id="tfSpinBtn" onclick="spinTfWheel()" style="margin-top:4px;">每日免費轉一次</button>
+            <p id="tfSpinMsg" style="margin-top:8px;font-size:0.85rem;color:#f5e6c8;min-height:1.2em;"></p>
+          </div>
+          <div style="text-align:center;margin-top:8px;">
+            <button type="button" class="btn btn-primary" id="tfClaimBtn" onclick="claimTfStudioReward()" style="display:none;">領取稱號：TF STUDIO 支持者</button>
+            <p id="tfClaimMsg" style="margin-top:6px;font-size:0.82rem;color:#c8f0d0;min-height:1.1em;"></p>
+          </div>
         </div>
       </div>
 
@@ -592,6 +717,7 @@
       debt_king: { id:'debt_king', name:'史上最強老賴', banner: TITLE_BANNERS.debt_king, hint:'累計欠債總額≥2000' },
       card_storm: { id:'card_storm', name:'炒牌風暴中心', banner: TITLE_BANNERS.card_storm, hint:'單局購買波動牌≥5張' },
       price_dreamer: { id:'price_dreamer', name:'天價幻想家', banner: TITLE_BANNERS.price_dreamer, hint:'單局買回合單次喊價>1000' },
+      tf_studio_supporter: { id:'tf_studio_supporter', name:'TF STUDIO 支持者', banner: '', hint:'限時活動：完成五項任務支持 TF STUDIO' },
       first_win: {
         id: 'first_win',
         name: '首勝玩家',
@@ -724,6 +850,7 @@
       const face = document.getElementById('catFace');
       if (el) el.textContent = String(level);
       refreshTokenHud();
+      try { renderTfEvent(); } catch (e) {}
       if (face) {
         const size = Math.min(4.5, 2.2 + level * 0.15);
         face.style.fontSize = size + 'rem';
@@ -810,9 +937,161 @@
       m.lastFeed = today;
       m.catLevel = (m.catLevel || 0) + 1;
       m.tokens = (m.tokens || 0) + 10; // 餵貓本身 +10
+      m = ensureTfEvent(m);
+      m.tfEvent.fed = true;
       saveMeta(m);
       renderActivity();
+      try { renderTfEvent(); } catch (e) {}
       if (msg) { msg.textContent = '餵食成功！小貓更圓了，期貨代幣 +10（任務三可再領 +5）'; msg.style.color = '#1b6b3a'; }
+    }
+
+
+    function ensureTfEvent(m) {
+      if (!m.tfEvent || typeof m.tfEvent !== 'object') {
+        m.tfEvent = { plays: 0, wins: 0, fed: false, spun: false, rewardClaimed: false, spinDay: '' };
+      }
+      const e = m.tfEvent;
+      if (e.plays == null) e.plays = 0;
+      if (e.wins == null) e.wins = 0;
+      if (e.fed == null) e.fed = false;
+      if (e.spun == null) e.spun = false;
+      if (e.rewardClaimed == null) e.rewardClaimed = false;
+      if (e.spinDay == null) e.spinDay = '';
+      return m;
+    }
+    function tfMissionState(m) {
+      m = ensureTfEvent(m);
+      const e = m.tfEvent;
+      const d = loadTitleData();
+      const hasTitle = (d.owned || []).length >= 1;
+      // 餵貓：活動期間餵過或今日已餵都算
+      const today = new Date().toISOString().slice(0, 10);
+      const fed = !!(e.fed || m.lastFeed === today);
+      return [
+        { key: 'play3', title: '遊玩 3 場遊戲', done: (e.plays || 0) >= 3, detail: Math.min(e.plays || 0, 3) + ' / 3' },
+        { key: 'win1', title: '獲勝 1 次', done: (e.wins || 0) >= 1, detail: Math.min(e.wins || 0, 1) + ' / 1' },
+        { key: 'feed1', title: '餵食貓咪 1 次', done: fed, detail: fed ? '完成' : '未完成' },
+        { key: 'title1', title: '擁有一個稱號', done: hasTitle, detail: hasTitle ? '完成' : '未完成' },
+        { key: 'spin1', title: '轉一次輪盤', done: !!e.spun, detail: e.spun ? '完成' : '未完成' }
+      ];
+    }
+    function renderTfEvent() {
+      let m = ensureTfEvent(loadMeta());
+      const list = document.getElementById('tfMissionList');
+      const bar = document.getElementById('tfProgressBar');
+      const txt = document.getElementById('tfProgressText');
+      const claimBtn = document.getElementById('tfClaimBtn');
+      const claimMsg = document.getElementById('tfClaimMsg');
+      const spinBtn = document.getElementById('tfSpinBtn');
+      if (!list) return;
+      const missions = tfMissionState(m);
+      const doneCount = missions.filter(function(x){ return x.done; }).length;
+      if (txt) txt.textContent = doneCount + ' / 5';
+      if (bar) bar.style.width = (doneCount / 5 * 100) + '%';
+      list.innerHTML = missions.map(function(ms) {
+        return '<div style="padding:8px 10px;margin-bottom:6px;border-radius:8px;background:rgba(0,0,0,0.25);border:1px solid rgba(232,197,71,0.35);display:flex;justify-content:space-between;gap:8px;align-items:center;">'
+          + '<span style="color:#f5e6c8;font-size:0.84rem;">' + (ms.done ? '✅ ' : '⬜ ') + ms.title + '</span>'
+          + '<span style="color:#e8c547;font-size:0.78rem;font-weight:700;">' + ms.detail + '</span></div>';
+      }).join('');
+      const today = new Date().toISOString().slice(0, 10);
+      if (spinBtn) {
+        if (m.tfEvent.spinDay === today) {
+          spinBtn.disabled = true;
+          spinBtn.textContent = '今日已轉過';
+          spinBtn.style.opacity = '0.6';
+        } else {
+          spinBtn.disabled = false;
+          spinBtn.textContent = '每日免費轉一次';
+          spinBtn.style.opacity = '1';
+        }
+      }
+      if (m.tfEvent.rewardClaimed) {
+        if (claimBtn) claimBtn.style.display = 'none';
+        if (claimMsg) claimMsg.textContent = '已領取稱號「TF STUDIO 支持者」';
+      } else if (doneCount >= 5) {
+        if (claimBtn) claimBtn.style.display = 'inline-block';
+        if (claimMsg) claimMsg.textContent = '任務全數完成！可以領取稱號了';
+      } else {
+        if (claimBtn) claimBtn.style.display = 'none';
+        if (claimMsg) claimMsg.textContent = '完成 5 項任務後可領取稱號';
+      }
+    }
+    function spinTfWheel() {
+      let m = ensureTfEvent(loadMeta());
+      const today = new Date().toISOString().slice(0, 10);
+      const msg = document.getElementById('tfSpinMsg');
+      const wheel = document.getElementById('tfWheel');
+      if (m.tfEvent.spinDay === today) {
+        if (msg) { msg.textContent = '今天已經轉過了，明天再來！'; msg.style.color = '#ffb4b4'; }
+        return;
+      }
+      // 權重：金融亡球通行證 0.1%、1000代幣 1%、500代幣 5%、150代幣 93.9%
+      const r = Math.random() * 100;
+      let kind = 'tokens';
+      let prize = 150;
+      if (r < 0.1) {
+        kind = 'finance_orb_pass';
+        prize = 0;
+      } else if (r < 1.1) {
+        prize = 1000;
+      } else if (r < 6.1) {
+        prize = 500;
+      } else {
+        prize = 150;
+      }
+      // 動畫角度（示意）
+      const base = 360 * 5;
+      const extra = kind === 'finance_orb_pass' ? 2 : (prize === 1000 ? 10 : (prize === 500 ? 50 : 200));
+      if (wheel) {
+        const prev = parseFloat(wheel.dataset.rot || '0') || 0;
+        const next = prev + base + extra;
+        wheel.dataset.rot = String(next);
+        wheel.style.transform = 'rotate(' + next + 'deg)';
+      }
+      m.tfEvent.spinDay = today;
+      m.tfEvent.spun = true;
+      let resultText = '';
+      if (kind === 'finance_orb_pass') {
+        if (!m.treasures) m.treasures = {};
+        if (!m.treasures.finance_orb) m.treasures.finance_orb = { owned: false, equipped: false, usesLeft: 0 };
+        m.treasures.finance_orb.catalogUnlocked = true;
+        m.treasures.finance_orb.fromCatalog = true;
+        m.treasures.finance_orb.owned = false; // 僅通行證，不是局內持有
+        resultText = '稀有！獲得「金融亡球」寶物通行證（可在局內黑商購買成品）';
+      } else {
+        m.tokens = (m.tokens || 0) + prize;
+        resultText = '恭喜獲得期貨代幣 +' + prize + '！';
+      }
+      saveMeta(m);
+      refreshTokenHud();
+      setTimeout(function() {
+        if (msg) {
+          msg.textContent = resultText;
+          msg.style.color = kind === 'finance_orb_pass' ? '#ffe08a' : '#c8f0d0';
+        }
+        renderTfEvent();
+      }, 800);
+      renderTfEvent();
+    }
+    function claimTfStudioReward() {
+      let m = ensureTfEvent(loadMeta());
+      const claimMsg = document.getElementById('tfClaimMsg');
+      const missions = tfMissionState(m);
+      const doneCount = missions.filter(function(x){ return x.done; }).length;
+      if (m.tfEvent.rewardClaimed) {
+        if (claimMsg) claimMsg.textContent = '已經領過稱號了';
+        return;
+      }
+      if (doneCount < 5) {
+        if (claimMsg) claimMsg.textContent = '尚未完成全部 5 項任務（' + doneCount + '/5）';
+        return;
+      }
+      grantTitle('tf_studio_supporter');
+      m.tfEvent.rewardClaimed = true;
+      saveMeta(m);
+      if (claimMsg) claimMsg.textContent = '已獲得稱號「TF STUDIO 支持者」！可到稱號頁裝備';
+      try { renderTitles(); } catch (e) {}
+      renderTfEvent();
     }
 
     const TREASURE_ART = {
@@ -1238,5 +1517,25 @@
     try { renderTitles(); } catch (e) { console.warn(e); }
     try { refreshTokenHud(); } catch (e) {}
   </script>
+
+<script>
+(function(){
+  try {
+    var box = document.getElementById('xmasSnow');
+    if (!box) return;
+    var glyphs = ['❄','❅','❆','•'];
+    for (var i = 0; i < 28; i++) {
+      var s = document.createElement('span');
+      s.textContent = glyphs[i % glyphs.length];
+      s.style.left = (Math.random() * 100) + '%';
+      s.style.fontSize = (10 + Math.random() * 14) + 'px';
+      s.style.animationDuration = (7 + Math.random() * 10) + 's';
+      s.style.animationDelay = (-Math.random() * 12) + 's';
+      s.style.opacity = String(0.45 + Math.random() * 0.5);
+      box.appendChild(s);
+    }
+  } catch (e) {}
+})();
+</script>
 </body>
 </html>

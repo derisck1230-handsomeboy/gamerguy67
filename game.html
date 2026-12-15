@@ -2635,6 +2635,7 @@
     let readyPlayers = {};   // online: playerId -> true
     let firstPlayerId = null;
     let currentTurnId = null;   // 目前輪到誰操作
+    let turnSeq = 0; // 聯機回合序，只增不減，避免舊包蓋掉當前回合
     let phaseDoneIds = {};      // 本階段已結束的玩家 id
     let seatOrder = [];         // 開場輪盤固定座位（共享隔壁用，整局不變）
     let buyPhaseDeadline = 0;   // 買貨階段截止時間戳
@@ -3850,7 +3851,7 @@
       showToast('已進入觀戰模式', 'success');
       // 自動結束自己的回合（若輪到自己）
       if (isMyTurn() && phase === 'buy') {
-        phaseDoneIds[myId] = true;
+        markPhaseDone(myId);
         if (typeof syncPush === 'function') syncPush();
         // 推進
         try { endPhase(); } catch (e) {}
@@ -5246,6 +5247,9 @@
           else if (myIdx === 2) tok = 10;
           meta.tokens = (meta.tokens || 0) + tok;
           meta.playedGames = (meta.playedGames || 0) + 1;
+          if (!meta.tfEvent) meta.tfEvent = { plays: 0, wins: 0, fed: false, spun: false, rewardClaimed: false, spinDay: '' };
+          meta.tfEvent.plays = (meta.tfEvent.plays || 0) + 1;
+          if (isWinner) meta.tfEvent.wins = (meta.tfEvent.wins || 0) + 1;
           const myTotal = myRank ? myRank.total : 0;
           if (myTotal >= 5000) meta.taskReach5k = true;
           const today = new Date().toISOString().slice(0, 10);
@@ -5711,7 +5715,7 @@
       if (phase === 'buy') {
         // 買貨結束：結算非波動類收成（被動職業等）
         settleJobIncomeFor(p);
-        phaseDoneIds[myId] = true;
+        markPhaseDone(myId);
         setPlayerPlayedFluctuate(p, false);
         selectedCards = [];
         _cardsSig = {};
@@ -5729,6 +5733,7 @@
           // 波動一律從 turnOrder[0] 開始（全端同一 turnOrder）
           const first = (turnOrder.map(Number)[0]) || Number(room.players[0] && room.players[0].id);
           currentTurnId = Number(first);
+          turnSeq = (turnSeq || 0) + 1;
           turnDeadline = 0;
           showToast('全員買貨完成 → 進入波動出牌（從第一位開始）', 'success');
           try { startBuyPhaseTimer(true); } catch(e) {}
@@ -5738,6 +5743,7 @@
                 phase: 'fluctuate',
                 round: round,
                 currentTurnId: currentTurnId,
+                turnSeq: turnSeq,
                 turnOrder: turnOrder.map(Number),
                 phaseDoneIds: {}
               });
@@ -5749,6 +5755,7 @@
           let cur = nxt;
           while ((phaseDoneIds[cur] || phaseDoneIds[String(cur)]) && guard++ < 10) cur = nextTurnAfter(cur);
           currentTurnId = Number(cur);
+          turnSeq = (turnSeq || 0) + 1;
           turnDeadline = 0;
           showToast('你的買貨回合結束，交給「' + currentTurnName() + '」', 'success');
           try { startBuyPhaseTimer(true); } catch(e) {}
@@ -5758,7 +5765,11 @@
                 phase: 'buy',
                 round: round,
                 phaseDoneIds: Object.assign({}, phaseDoneIds),
-                currentTurnId: currentTurnId
+                currentTurnId: Number(currentTurnId),
+                turnSeq: turnSeq,
+                turnOrder: (turnOrder || []).map(Number),
+                playerId: myId,
+                fromPlayerId: myId
               });
             } catch (e) {}
           }
@@ -5767,7 +5778,7 @@
       } else if (phase === 'fluctuate') {
         // 波動結束：地主等能力收入自職業收成入帳
         settleJobIncomeFor(p);
-        phaseDoneIds[myId] = true;
+        markPhaseDone(myId);
         setPlayerPlayedFluctuate(p, false);
         selectedCards = [];
         _cardsSig = {};
@@ -5828,6 +5839,7 @@
           let guard = 0;
           while ((phaseDoneIds[cur] || phaseDoneIds[String(cur)]) && guard++ < 10) cur = nextTurnAfter(cur);
           currentTurnId = Number(cur);
+          turnSeq = (turnSeq || 0) + 1;
           turnDeadline = 0;
           showToast('你的出牌結束，交給「' + currentTurnName() + '」', 'success');
           if (isOnlineMode() && window.GameNet) {
@@ -5836,7 +5848,11 @@
                 phase: 'fluctuate',
                 round: round,
                 phaseDoneIds: Object.assign({}, phaseDoneIds),
-                currentTurnId: currentTurnId
+                currentTurnId: Number(currentTurnId),
+                turnSeq: turnSeq,
+                turnOrder: (turnOrder || []).map(Number),
+                playerId: myId,
+                fromPlayerId: myId
               });
             } catch (e) {}
           }
@@ -6841,7 +6857,7 @@ function openGangsterPanel() {
       if (!setupDone) return false;
       if (spectating) return false;
       if (currentTurnId == null || currentTurnId === '') return true;
-      return sameId(currentTurnId, myId);
+      return sameId(Number(currentTurnId), Number(myId));
     }
     function currentTurnName() {
       const pl = (room.players || []).find(p => sameId(p.id, currentTurnId));
@@ -7340,6 +7356,7 @@ function openGangsterPanel() {
       // 副牌 seatOrder 不在此改寫（首局固定）
       phaseDoneIds = {};
       currentTurnId = Number(turnOrder[0] || myId);
+      turnSeq = (turnSeq || 0) + 1;
       setupDone = true;
       phase = 'buy';
       // 流程：買貨→波動→結算→喊價→（此處）新回合買貨
@@ -7361,12 +7378,14 @@ function openGangsterPanel() {
             turnOrder: turnOrder.map(Number),
             round: round,
             currentTurnId: currentTurnId,
+            turnSeq: turnSeq,
             phase: 'buy'
           });
           GameNet.sendEvent('phase_advance', {
             phase: 'buy',
             round: round,
             currentTurnId: currentTurnId,
+            turnSeq: turnSeq,
             turnOrder: turnOrder.map(Number),
             phaseDoneIds: {}
           });
@@ -7555,7 +7574,8 @@ function openGangsterPanel() {
         phaseDoneIds: phaseDoneIds,
         seatOrder: seatOrder,
         turnDeadline: turnDeadline,
-        currentTurnId: currentTurnId,
+        currentTurnId: currentTurnId != null ? Number(currentTurnId) : null,
+        turnSeq: turnSeq || 0,
         bidState: (typeof bidState !== 'undefined' && bidState) ? {
           active: !!bidState.active,
           locked: !!bidState.locked,
@@ -7572,20 +7592,72 @@ function openGangsterPanel() {
     function isPhaseDone(id) {
       return !!(phaseDoneIds[id] || phaseDoneIds[String(id)] || phaseDoneIds[Number(id)]);
     }
+    function markPhaseDone(id) {
+      if (id == null || id === '') return;
+      phaseDoneIds[String(id)] = true;
+      phaseDoneIds[Number(id)] = true;
+    }
+    function normalizeTurnId(id) {
+      if (id == null || id === '') return null;
+      const n = Number(id);
+      return isNaN(n) ? null : n;
+    }
+    /** 聯機回合權威：只套用封包裡的 currentTurnId / phaseDoneIds，不自行推下一位 */
+    function applyTurnSync(payload, opts) {
+      opts = opts || {};
+      if (!payload) return;
+      if (payload.phaseDoneIds && typeof payload.phaseDoneIds === 'object') {
+        Object.keys(payload.phaseDoneIds).forEach(function(k) {
+          if (payload.phaseDoneIds[k]) markPhaseDone(k);
+        });
+      }
+      if (payload.turnOrder && payload.turnOrder.length) {
+        turnOrder = payload.turnOrder.map(Number);
+      }
+      if (payload.phase) phase = payload.phase;
+      if (payload.round != null) round = Number(payload.round);
+      // turnSeq：只接受更新或相同序的回合，拒絕舊回合覆蓋
+      const incomingSeq = payload.turnSeq != null ? Number(payload.turnSeq) : null;
+      const ct = normalizeTurnId(payload.currentTurnId);
+      if (ct != null) {
+        if (incomingSeq == null || incomingSeq >= turnSeq) {
+          currentTurnId = ct;
+          if (incomingSeq != null) turnSeq = incomingSeq;
+        }
+      }
+      if (opts.resetDeadline !== false) {
+        turnDeadline = 0;
+        try { startBuyPhaseTimer(true); } catch (e) {}
+      }
+      try { renderActionBar(); } catch (e) {}
+      try { render(); } catch (e) {}
+    }
+
     function importGameState(state) {
       if (!state || _applyingNet) return;
       // 完成標記永遠合併（即使封包較舊），避免多人卡在第 1 回合
       if (state.phaseDoneIds) {
-        phaseDoneIds = Object.assign({}, phaseDoneIds, state.phaseDoneIds);
+        Object.keys(state.phaseDoneIds).forEach(function(k) {
+          if (state.phaseDoneIds[k]) {
+            phaseDoneIds[String(k)] = true;
+            const n = Number(k);
+            if (!isNaN(n)) phaseDoneIds[n] = true;
+          }
+        });
       }
       if (state.ts && state.ts <= _lastNetTs) {
-        // 僅合併完成標記後重繪操作權
-        if (currentTurnId && isPhaseDone(currentTurnId) && !allPhaseDone()) {
-          let cur = nextTurnAfter(currentTurnId);
-          let guard = 0;
-          while (isPhaseDone(cur) && guard++ < 10) cur = nextTurnAfter(cur);
-          currentTurnId = cur;
+        // 舊封包：只合併完成標記與「封包內的」currentTurnId，禁止本機推算下一位
+        if (state.currentTurnId != null && state.currentTurnId !== '') {
+          const incSeq = state.turnSeq != null ? Number(state.turnSeq) : null;
+          if (incSeq == null || incSeq >= (turnSeq || 0)) {
+            currentTurnId = Number(state.currentTurnId);
+            if (incSeq != null) turnSeq = incSeq;
+          }
         }
+        if (state.phase) phase = state.phase;
+        if (state.round != null) round = Number(state.round);
+        if (state.turnOrder && state.turnOrder.length) turnOrder = state.turnOrder.map(Number);
+        try { renderActionBar(); } catch (e) {}
         render();
         return;
       }
@@ -7650,7 +7722,13 @@ function openGangsterPanel() {
         if (state._orbActiveUntil != null) room._orbActiveUntil = state._orbActiveUntil;
         if (state._orbOwnerId != null) room._orbOwnerId = state._orbOwnerId;
         if (state.seatOrder && state.seatOrder.length) seatOrder = state.seatOrder.map(Number);
-        if (state.currentTurnId != null) currentTurnId = Number(state.currentTurnId);
+        if (state.currentTurnId != null && state.currentTurnId !== '') {
+          const incSeq = state.turnSeq != null ? Number(state.turnSeq) : null;
+          if (incSeq == null || incSeq >= (turnSeq || 0)) {
+            currentTurnId = Number(state.currentTurnId);
+            if (incSeq != null) turnSeq = incSeq;
+          }
+        }
         if (state.bidState && typeof bidState !== 'undefined') {
           bidState.active = !!state.bidState.active;
           bidState.locked = !!state.bidState.locked;
@@ -7769,7 +7847,11 @@ function openGangsterPanel() {
           if (payload.phase) phase = payload.phase;
           if (payload.round != null) round = payload.round;
           if (payload.currentTurnId != null && payload.currentTurnId !== '') {
-            currentTurnId = Number(payload.currentTurnId);
+            const incSeq = payload.turnSeq != null ? Number(payload.turnSeq) : null;
+            if (incSeq == null || incSeq >= (turnSeq || 0)) {
+              currentTurnId = Number(payload.currentTurnId);
+              if (incSeq != null) turnSeq = incSeq;
+            }
           }
           if (payload.phaseDoneIds) phaseDoneIds = Object.assign({}, payload.phaseDoneIds);
           else phaseDoneIds = {};
@@ -7799,19 +7881,15 @@ function openGangsterPanel() {
           render();
         }
         if (ev === 'turn_done' && payload) {
-          if (payload.phaseDoneIds) phaseDoneIds = Object.assign({}, phaseDoneIds, payload.phaseDoneIds);
-          if (payload.currentTurnId != null) currentTurnId = Number(payload.currentTurnId);
-          if (payload.phase) phase = payload.phase;
-          if (payload.round != null) round = payload.round;
-          hasPlayedThisPhase = !!(me() && playerHasPlayedFluctuate(me()));
-          try { renderActionBar(); } catch (e) {}
-          render();
-          if (payload.turnDeadline) turnDeadline = payload.turnDeadline;
+          // 回合權威：完全以發送端指定的 currentTurnId / phaseDoneIds 為準
+          applyTurnSync(payload, { resetDeadline: true });
           if (payload.hasPlayedThisPhase != null && sameId(payload.playerId, myId)) {
-            hasPlayedThisPhase = payload.hasPlayedThisPhase;
+            hasPlayedThisPhase = !!payload.hasPlayedThisPhase;
             const mp = me(); if (mp) mp.hasPlayedFluctuate = !!payload.hasPlayedThisPhase;
+          } else {
+            try { hasPlayedThisPhase = !!(me() && playerHasPlayedFluctuate(me())); } catch (e) {}
           }
-          try { startBuyPhaseTimer(false); } catch(e) {}
+          try { renderActionBar(); } catch (e) {}
           render();
         }
         if (ev === 'game_end_settle') {
@@ -7862,7 +7940,13 @@ function openGangsterPanel() {
         if (ev === 'finish_bid' && payload) {
           if (payload.turnOrder) turnOrder = payload.turnOrder.map(Number);
           if (payload.round != null) round = Number(payload.round);
-          if (payload.currentTurnId != null) currentTurnId = Number(payload.currentTurnId);
+          if (payload.currentTurnId != null) {
+            const incSeq = payload.turnSeq != null ? Number(payload.turnSeq) : null;
+            if (incSeq == null || incSeq >= (turnSeq || 0)) {
+              currentTurnId = Number(payload.currentTurnId);
+              if (incSeq != null) turnSeq = incSeq;
+            }
+          }
           phaseDoneIds = {};
           phase = 'buy';
           if (typeof bidState !== 'undefined') { bidState.active = false; bidState.locked = true; }
