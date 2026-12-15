@@ -866,8 +866,7 @@
       overscroll-behavior: contain;
     }
     .modal-mask.show { display: flex; }
-    .modal-mask .modal-box,
-    .modal-mask .job-settle-overlay {
+    .job-settle-overlay {
       position: fixed; inset: 0; z-index: 390;
       display: none; align-items: center; justify-content: center;
       background: rgba(4, 12, 22, 0.78);
@@ -994,15 +993,32 @@
     /* 職業專屬頁面：提高層級，可滾動 */
     #privilegeModal,
     #gangsterModal,
-    #politicianModal {
-      z-index: 280;
+    #politicianModal,
+    #riskInvestorModal,
+    #landlordRentModal {
+      z-index: 50050 !important;
+    }
+    #privilegeModal.show,
+    #gangsterModal.show,
+    #politicianModal.show,
+    #riskInvestorModal.show,
+    #landlordRentModal.show,
+    #bankJobModal.show {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
     }
     #privilegeModal .modal-box,
     #gangsterModal .modal-box,
-    #politicianModal .modal-box {
+    #politicianModal .modal-box,
+    #riskInvestorModal .modal-box {
       max-height: min(85vh, 640px);
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
+      pointer-events: auto !important;
+      position: relative;
+      z-index: 1;
     }
     .job-settle-overlay {
       position: fixed; inset: 0; z-index: 390;
@@ -1494,7 +1510,7 @@
       <p id="riskModalHint" style="font-size:0.85rem;color:#5a3a22;margin:0 0 10px;">僅在買貨階段且輪到你時可下注。</p>
       <div id="riskModalBody"></div>
       <div class="modal-actions" style="margin-top:12px;">
-        <button class="btn-navy" type="button" onclick="closeModals()">關閉</button>
+        <button class="btn-navy" type="button" onclick="closeJobExclusiveModal('riskInvestorModal')">關閉</button>
       </div>
     </div>
   </div>
@@ -1652,7 +1668,7 @@
 
     <div class="market-panel" id="marketPanel">
       <div class="mp-head">
-        <div class="mp-title" id="marketPanelTitle">🏪 我的市集（0/3）</div>
+        <div class="mp-title" id="marketPanelTitle">🏪 公共市集（0/6）</div>
       </div>
       <div class="market-unlock-bar" id="marketUnlockBar">
         <button type="button" class="market-unlock-btn" id="marketUnlockBtn" onclick="unlockMarketSlot()">解鎖下一空間（500）</button>
@@ -1814,10 +1830,12 @@
   <!-- 結算排名 -->
   <div class="modal-mask" id="settleModal">
     <div class="modal">
-      <h3>遊戲結束 · 結算</h3>
+      <h3 id="settleTitle">遊戲結束 · 結算</h3>
+      <p style="font-size:0.85rem;color:#5a3a22;margin:0 0 8px;">本局已強制結束，無法再操作。</p>
       <div id="settleList" style="text-align:left;margin:12px 0;"></div>
       <div class="modal-actions">
-        <button class="btn-gold" onclick="location.href='lobby.html'">回大廳</button>
+        <button type="button" class="btn-navy" onclick="showSettleModalForced()">重新顯示</button>
+        <button type="button" class="btn-gold" onclick="location.href='lobby.html'">回大廳</button>
       </div>
     </div>
   </div>
@@ -1840,7 +1858,7 @@
       <p style="font-size:0.85rem;color:#5a3a22;">選擇要賣掉的職業（物權主宰不可賣）</p>
       <div id="sellJobModalList" style="display:flex;flex-direction:column;gap:10px;margin:12px 0;"></div>
       <div class="modal-actions">
-        <button class="btn-navy" type="button" onclick="document.getElementById('sellJobModal').classList.remove('show');document.getElementById('jobModal').classList.add('show');">返回職業</button>
+        <button class="btn-navy" type="button" onclick="document.getElementById('sellJobModal').classList.remove('show');openModalById('jobModal');">返回職業</button>
         <button class="btn-navy" type="button" onclick="document.getElementById('sellJobModal').classList.remove('show')">關閉</button>
       </div>
     </div>
@@ -1913,7 +1931,7 @@
       <p style="font-size:0.85rem;color:#5a3a22;margin:0 0 10px;">第一能力免費；後兩項各需 1500 解鎖。物權主宰不可被刪除／複製。</p>
       <div id="privilegeBody" style="display:flex;flex-direction:column;gap:10px;"></div>
       <div class="modal-actions" style="margin-top:14px;">
-        <button type="button" class="btn-navy" onclick="document.getElementById('privilegeModal').classList.remove('show')">關閉</button>
+        <button type="button" class="btn-navy" onclick="closeJobExclusiveModal('privilegeModal')">關閉</button>
       </div>
     </div>
   </div>
@@ -1922,7 +1940,7 @@
       <h3>💩 黑幫行動</h3>
       <div id="gangsterBody"></div>
       <div class="modal-actions" style="margin-top:14px;">
-        <button type="button" class="btn-navy" onclick="document.getElementById('gangsterModal').classList.remove('show')">關閉</button>
+        <button type="button" class="btn-navy" onclick="closeJobExclusiveModal('gangsterModal')">關閉</button>
       </div>
     </div>
   </div>
@@ -1931,7 +1949,7 @@
       <h3>😎 政治家行動</h3>
       <div id="politicianBody"></div>
       <div class="modal-actions" style="margin-top:14px;">
-        <button type="button" class="btn-navy" onclick="document.getElementById('politicianModal').classList.remove('show')">關閉</button>
+        <button type="button" class="btn-navy" onclick="closeJobExclusiveModal('politicianModal')">關閉</button>
       </div>
     </div>
   </div>
@@ -2159,6 +2177,15 @@
         cost: 3000,
         sellPrice: 2000,
         maxHolders: 2
+      },
+      {
+        id: 'job_master',
+        icon: '👑',
+        title: '職業主宰',
+        desc: '擁有三種職業時可成為。成為後原職業全賣出（無退款），職業數視為2，可保留原三職中的兩種能力，且不可賣出。',
+        cost: 0,
+        sellPrice: 0,
+        unbuyable: true
       }
     ];
     function ensureJobs(player) {
@@ -2175,7 +2202,15 @@
       return player.jobs;
     }
     function hasJob(player, jobId) {
-      return ensureJobs(player).includes(jobId);
+      if (!player) return false;
+      if (jobId === 'rights_master') {
+        // 物權主宰不可透過職業主宰複製
+        return ensureJobs(player).includes('rights_master');
+      }
+      if (ensureJobs(player).includes(jobId)) return true;
+      // 職業主宰保留的能力（不含物權主宰）
+      if (ensureJobs(player).includes('job_master') && player.jobMasterPicks && player.jobMasterPicks.indexOf(jobId) >= 0 && jobId !== 'rights_master') return true;
+      return false;
     }
     function initJobExtraState(pl) {
       if (!pl) return;
@@ -2809,106 +2844,99 @@
 
     function renderMarketPanel() {
       try {
-        const slots = document.getElementById('marketSlots');
+        const slotsEl = document.getElementById('marketSlots');
         const title = document.getElementById('marketPanelTitle');
         const panel = document.getElementById('marketPanel');
+        const unlockBar = document.getElementById('marketUnlockBar');
         if (panel) { panel.style.display = 'block'; panel.style.visibility = 'visible'; }
-        if (!slots) return;
-
-        let unlocked = 0;
-        let p = null;
-        try { p = me(); } catch (e) {}
-        try {
-          if (p) {
-            const mk = ensureMarket(p);
-            unlocked = mk.unlocked || 0;
-            if (title) title.textContent = '🏪 ' + (p.name || '我') + '的市集（' + unlocked + '/3）';
-          } else if (title) {
-            title.textContent = '🏪 我的市集（0/3）';
-          }
-        } catch (e) {
-          if (title) title.textContent = '🏪 我的市集（0/3）';
+        if (!slotsEl) return;
+        const pm = ensurePublicMarket();
+        const p = me();
+        const ownedN = pm.slots.filter(function(s){ return s && s.ownedBy != null; }).length;
+        if (title) title.textContent = '🏪 公共市集（' + ownedN + '/6 攤已售 · 利率' + (pm.bankRate != null ? Math.round(pm.bankRate*100)+'%' : '未設') + '）';
+        if (unlockBar) {
+          unlockBar.innerHTML = '<button type="button" class="btn-gold" style="padding:8px 12px;" onclick="unlockMarketSlot()">購買空攤 500</button>';
         }
-
-        const mk = p ? ensureMarket(p) : { unlocked: unlocked, slots: [null, null, null] };
         let html = '';
-        // 上方解鎖按鈕
-        const ub = document.getElementById('marketUnlockBtn');
-        const uh = document.getElementById('marketUnlockHint');
-        if (ub) {
-          if ((mk.unlocked || 0) >= 3) {
-            ub.disabled = true;
-            ub.textContent = '已全部解鎖';
-            if (uh) uh.textContent = '三格市集皆已開放';
-          } else {
-            ub.disabled = false;
-            const cost = (typeof marketUnlockCost === 'function') ? marketUnlockCost(mk.unlocked || 0) : ((mk.unlocked || 0) + 1) * 500;
-            ub.textContent = '解鎖空間 ' + ((mk.unlocked || 0) + 1) + '（' + cost + '）';
-            if (uh) uh.textContent = '解鎖後該格會顯示「空位」，可接待商人或租客';
-          }
-        }
-
-        for (let i = 0; i < 3; i++) {
-          const isUnlocked = i < (mk.unlocked || 0);
-          const canUnlock = (i === (mk.unlocked || 0)) && (mk.unlocked || 0) < 3;
-          const s = (mk.slots && mk.slots[i]) ? mk.slots[i] : null;
-          let status = '未解鎖';
-          let detail = '需先解鎖前面的空間';
-          let cls = 'market-slot locked';
-          let dataAct = '';
-
-          if (!isUnlocked && canUnlock) {
-            // 下一格可解鎖：提示用上方按鈕，格子也顯示狀態
-            cls = 'market-slot unlockable-slot';
-            status = '待解鎖';
-            detail = '請點上方「解鎖」按鈕';
-            dataAct = ' data-act="unlock" data-slot="' + i + '"';
-          } else if (isUnlocked && !s) {
-            cls = 'market-slot empty-slot';
-            status = '空位';
-            detail = '已解鎖 · 等待商人或租客';
-          } else if (isUnlocked && s && s.type === 'player') {
-            cls = 'market-slot';
-            status = '玩家進駐';
-            detail = s.playerName || ('玩家' + s.playerId);
-          } else if (isUnlocked && s && s.type === 'merchant') {
-            cls = 'market-slot merchant-slot';
-            const mt = s.merchantType;
-            const stay = (s.roundsLeft != null) ? s.roundsLeft : 2;
-            const stayTxt = '<div style="font-size:0.68rem;color:#9ad0ff;margin-top:2px;">剩餘 ' + stay + ' 買貨回合</div>';
-            if (mt === 'black') {
-              status = '🕳️ 地下黑商';
-              const n = Array.isArray(s.stock) ? s.stock.length : 1;
-              detail = '<div>販售 ' + n + ' 樣商品</div>' + stayTxt
-                + '<button class="btn-gold" style="padding:6px 10px;width:auto;margin-top:6px;font-size:0.78rem;" data-act="open" data-slot="' + i + '">進入店面</button>';
-            } else if (mt === 'market') {
-              status = '📦 貨物商人';
-              detail = stayTxt
-                + '<button class="btn-navy" style="padding:6px 10px;width:auto;margin-top:6px;font-size:0.78rem;" data-act="open" data-slot="' + i + '">進入店面</button>';
-            } else if (mt === 'forge') {
-              status = '⚒️ 鍛造商人';
-              detail = stayTxt
-                + '<button class="btn-gold" style="padding:6px 10px;width:auto;margin-top:6px;font-size:0.78rem;" data-act="open" data-slot="' + i + '">進入鍛造</button>';
+        for (let i = 0; i < 6; i++) {
+          const s = pm.slots[i];
+          html += '<div class="market-slot" style="min-height:110px;border:1px solid rgba(201,162,39,0.4);border-radius:10px;padding:8px;margin:4px;flex:1;min-width:120px;">';
+          html += '<div style="font-weight:800;color:#c9a227;">攤位 ' + (i+1) + '</div>';
+          if (!s) { html += '<div>空</div></div>'; continue; }
+          if (s.building === 'bank') {
+            html += '<div style="color:#7dcea0;font-weight:800;">🏦 銀行</div>';
+            const pctShow = pm.bankRate!=null ? Math.round(pm.bankRate*100) : 20;
+            if (p && hasJob(p, 'bank')) {
+              html += '<div style="font-size:0.8rem;color:#a8e6c3;margin:4px 0;">利率 <strong id="bankRateLabel">'+pctShow+'%</strong></div>';
+              html += '<div style="padding:6px 0;">'
+                + '<input type="range" min="20" max="50" step="1" value="'+pctShow+'" '
+                + 'style="width:100%;height:28px;accent-color:#c9a227;cursor:pointer;" '
+                + 'oninput="var el=document.getElementById(\'bankRateLabel\');if(el)el.textContent=this.value+\'%\';" '
+                + 'onchange="setBankRate(Number(this.value)/100)" />'
+                + '<div style="display:flex;justify-content:space-between;font-size:0.65rem;color:#8ab4d8;"><span>20%</span><span>僅銀行可調</span><span>50%</span></div>'
+                + '</div>';
             } else {
-              status = '商人進駐';
-              detail = stayTxt;
+              html += '<div style="font-size:0.75rem;color:#a8e6c3;margin-top:4px;">利率 '+pctShow+'%</div>';
+              html += '<div style="font-size:0.68rem;color:#8ab4d8;">（僅銀行職業可調整）</div>';
+            }
+          } else if (s.building === 'gov') {
+            html += '<div style="color:#85c1e9;font-weight:800;">🏛 政府</div>';
+            if (p && hasJob(p, 'politician')) {
+              (room.players||[]).forEach(function(pl){
+                if (sameId(pl.id, p.id)) return;
+                html += '<button class="btn-red" style="margin-top:4px;padding:4px 6px;font-size:0.72rem;" onclick="govSealPlayer(\''+pl.id+'\')">查封 '+pl.name+'</button>';
+              });
+            }
+          } else if (s.merchant) {
+            const mt = s.merchant.merchantType;
+            const lab = mt==='black'?'黑商':mt==='market'?'貨商':mt==='forge'?'鍛造':mt==='beggar'?'乞丐':mt;
+            html += '<div>🛒 '+lab+'</div>';
+            html += '<button class="btn-navy" style="margin-top:6px;padding:4px 8px;font-size:0.75rem;" onclick="openPublicMerchant('+i+')">查看</button>';
+          } else {
+            html += '<div style="color:#8ab4d8;">空位</div>';
+          }
+          if (s.ownedBy != null) {
+            const op = (room.players||[]).find(function(pl){ return sameId(pl.id, s.ownedBy); });
+            html += '<div style="font-size:0.72rem;margin-top:4px;">主：'+(op?op.name:s.ownedBy)+'</div>';
+            if (p && sameId(s.ownedBy, p.id) && !s.building) {
+              html += '<button class="btn-red" style="margin-top:4px;padding:4px 8px;font-size:0.72rem;" onclick="sellMarketSlot('+i+')">賣攤 500</button>';
+            }
+            if (s.tenantId) {
+              const tp = (room.players||[]).find(function(pl){ return sameId(pl.id, s.tenantId); });
+              html += '<div style="font-size:0.72rem;color:#e8c547;">租客：'+(tp?tp.name:s.tenantId)+'</div>';
+              if (p && sameId(s.ownedBy, p.id)) {
+                html += '<button class="btn-red" style="margin-top:4px;padding:4px 8px;font-size:0.7rem;" onclick="endMarketTenant('+i+')">結束租約</button>';
+              }
+            } else if (p && !sameId(s.ownedBy, p.id) && !s.building) {
+              html += '<button class="btn-gold" style="margin-top:4px;padding:4px 8px;font-size:0.72rem;" onclick="requestRentMarketSlot('+i+')">申請租借 300</button>';
             }
           }
-
-          html += '<div class="' + cls + '"' + dataAct + '>' +
-            '<div class="ms-num">空間 ' + (i + 1) + '</div>' +
-            '<div class="ms-status' + (canUnlock ? ' unlockable' : (!isUnlocked ? ' locked-txt' : '')) + '">' + status + '</div>' +
-            '<div class="ms-detail">' + detail + '</div>' +
-            '</div>';
+          // 蓋建築（自己的空攤，或尚未售出的空攤）
+          if (p && !s.building && !s.tenantId && !s.merchant && phase === 'buy') {
+            const canBuildHere = (s.ownedBy == null) || sameId(s.ownedBy, p.id);
+            if (canBuildHere) {
+              if (hasJob(p, 'bank') && !pm.slots.some(function(x){return x&&x.building==='bank';})) {
+                html += '<button type="button" class="btn-gold" style="margin-top:4px;padding:6px 8px;font-size:0.75rem;" onclick="buildOnMarket('+i+',\'bank\')">蓋銀行 1000</button>';
+              }
+              if (hasJob(p, 'politician') && !pm.slots.some(function(x){return x&&x.building==='gov';})) {
+                html += '<button type="button" class="btn-gold" style="margin-top:4px;padding:6px 8px;font-size:0.75rem;" onclick="buildOnMarket('+i+',\'gov\')">蓋政府 1000</button>';
+              }
+            }
+          }
+          html += '</div>';
         }
-        slots.innerHTML = html;
-        slots.style.display = 'grid';
-        slots.style.gridTemplateColumns = 'repeat(3, minmax(0, 1fr))';
-        slots.style.gap = '10px';
-        slots.style.minHeight = '160px';
-      } catch (e) {
-        console.warn('renderMarketPanel', e);
-      }
+        slotsEl.style.display = 'flex';
+        slotsEl.style.flexWrap = 'wrap';
+        slotsEl.innerHTML = html;
+      } catch (e) { console.warn('renderMarketPanel', e); }
+    }
+    function openPublicMerchant(slotIndex) {
+      const pm = ensurePublicMarket();
+      const s = pm.slots[slotIndex];
+      if (!s || !s.merchant) { showToast('此攤目前沒有商人', 'error'); return; }
+      if (s.ownedBy == null) { showToast('未購買的攤位不會有商人', 'error'); return; }
+      window._publicMerchSlot = slotIndex;
+      openMerchantStall('public', slotIndex);
     }
 
     function updateTreasureHud() {
@@ -2945,15 +2973,46 @@
       }
     }
     
-    function ensureMarket(pl) {
-      if (!pl.market) pl.market = { unlocked: 0, slots: [null, null, null] };
-      if (!Array.isArray(pl.market.slots) || pl.market.slots.length < 3) pl.market.slots = [null, null, null];
-      if (pl.market.unlocked == null) pl.market.unlocked = 0;
-      return pl.market;
+    function ensurePublicMarket() {
+      if (!room.publicMarket) {
+        room.publicMarket = {
+          slots: [],
+          bankRate: null, // 0.20~0.50，僅蓋了銀行後可調
+          sealed: {} // playerId -> 解除的 buy-round 編號
+        };
+      }
+      if (!Array.isArray(room.publicMarket.slots)) room.publicMarket.slots = [];
+      while (room.publicMarket.slots.length < 6) {
+        room.publicMarket.slots.push({
+          ownedBy: null,
+          tenantId: null,
+          building: null, // 'bank' | 'gov'
+          merchant: null
+        });
+      }
+      if (!room.publicMarket.sealed) room.publicMarket.sealed = {};
+      return room.publicMarket;
     }
-    function marketUnlockCost(nextSlotIndex) {
-      // nextSlotIndex 0,1,2 → 500,1000,1500
-      return (nextSlotIndex + 1) * 500;
+    // 兼容舊呼叫：個人市集改導向公共市集
+    function ensureMarket(pl) {
+      const pm = ensurePublicMarket();
+      // 偽結構給舊 UI 讀取
+      if (!pl) return { unlocked: pm.slots.filter(s => s && s.ownedBy != null).length, slots: pm.slots };
+      const owned = pm.slots.filter(s => s && sameId(s.ownedBy, pl.id)).length;
+      return { unlocked: owned, slots: pm.slots, public: true };
+    }
+    function marketUnlockCost(nextSlotIndex) { return 500; }
+    function isPlayerSealed(pl) {
+      if (!pl) return false;
+      const pm = ensurePublicMarket();
+      const until = pm.sealed[String(pl.id)];
+      return until != null && Number(until) > Number(round);
+    }
+    function clearSealsIfNeeded() {
+      const pm = ensurePublicMarket();
+      Object.keys(pm.sealed || {}).forEach(function(k) {
+        if (Number(pm.sealed[k]) <= Number(round)) delete pm.sealed[k];
+      });
     }
     function canBuyFinanceOrb() {
       try {
@@ -3010,12 +3069,49 @@
       _sideNoticeTimer = setTimeout(() => el.classList.remove('show'), 4200);
     }
     
-    function openMerchantStall(ownerId, slotIndex) {
-      const owner = room.players.find(x => sameId(x.id, ownerId)) || me();
-      if (!owner) return;
+    function resolveMerchantSlot(ownerId, slotIndex) {
+      // 公共市集優先
+      const pm = ensurePublicMarket();
+      if (pm.slots[slotIndex] && pm.slots[slotIndex].merchant) {
+        const mer = pm.slots[slotIndex].merchant;
+        return {
+          type: 'merchant',
+          merchantType: mer.merchantType,
+          stock: mer.stock,
+          stockList: mer.stockList,
+          roundsLeft: mer.roundsLeft,
+          _public: true,
+          _slotIndex: slotIndex,
+          _merRef: mer
+        };
+      }
+      const owner = (room.players || []).find(function(x) { return sameId(x.id, ownerId); }) || me();
+      if (!owner) return null;
       const mk = ensureMarket(owner);
-      const slot = mk.slots[slotIndex];
-      if (!slot || slot.type !== 'merchant') return;
+      const slot = mk.slots && mk.slots[slotIndex];
+      if (!slot) return null;
+      if (slot.merchant && !slot.merchantType) {
+        return {
+          type: 'merchant',
+          merchantType: slot.merchant.merchantType,
+          stock: slot.merchant.stock,
+          stockList: slot.merchant.stockList,
+          roundsLeft: slot.merchant.roundsLeft,
+          _merRef: slot.merchant
+        };
+      }
+      if (slot.type === 'merchant' || slot.merchantType) return slot;
+      return null;
+    }
+    function openMerchantStall(ownerId, slotIndex) {
+      const slot = resolveMerchantSlot(ownerId, slotIndex);
+      if (!slot || (slot.type !== 'merchant' && !slot.merchantType)) {
+        showToast('此攤目前沒有商人', 'error');
+        return;
+      }
+      window._publicMerchSlot = slot._public ? slotIndex : null;
+      window._openMerchOwnerId = ownerId;
+      window._openMerchSlotIndex = slotIndex;
       const box = document.getElementById('merchantModalBox');
       const title = document.getElementById('merchantModalTitle');
       const body = document.getElementById('merchantModalBody');
@@ -3040,7 +3136,7 @@
           if (locked) html += '<div style="font-size:0.75rem;color:#ffaaaa;">圖鑑未解鎖：僅可買材料後鍛造</div>';
           html += '</div>';
           if (locked) html += '<button class="btn-gold" style="width:auto;padding:8px 12px;opacity:0.5;" disabled>未解鎖</button></div>';
-          else html += '<button class="btn-gold" style="width:auto;padding:8px 12px;" onclick="buyBlackItem('+ownerId+','+slotIndex+','+idx+')">購買</button></div>';
+          else html += '<button class="btn-gold" style="width:auto;padding:8px 12px;" onclick="buyBlackItem(\''+String(ownerId)+'\','+slotIndex+','+idx+')">購買</button></div>';
         });
         body.innerHTML = html;
       } else if (mt === 'market') {
@@ -3051,7 +3147,7 @@
           html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border:1px solid rgba(201,162,39,0.4);border-radius:10px;margin:8px 0;background:rgba(255,255,255,0.35);">';
           html += '<div><div style="font-weight:800;font-size:1.05rem;">'+(it.icon||'')+' '+it.name+'</div>';
           html += '<div>庫存 ×'+it.qty+' · <strong style="color:#8a6e16;">'+it.price+' 元</strong></div></div>';
-          html += '<button class="btn-navy" style="width:auto;padding:8px 12px;" onclick="buyFromMarketMerchant('+ownerId+','+slotIndex+',\''+it.id+'\');closeModals();">購買</button></div>';
+          html += '<button class="btn-navy" style="width:auto;padding:8px 12px;" onclick="buyFromMarketMerchant(\''+String(ownerId)+'\','+slotIndex+',\''+it.id+'\');closeModals();">購買</button></div>';
         });
         body.innerHTML = html;
       } else if (mt === 'forge') {
@@ -3062,25 +3158,65 @@
         html += '<div style="padding:12px;border:1px solid #c9a227;border-radius:12px;margin:8px 0;">';
         html += '<div style="font-weight:800;color:#e8c547;">金融亡球</div>';
         html += '<div style="font-size:0.85rem;">材料：金融碎片 ×2（現有 '+shards+'）＋ 手續費 300</div>';
-        html += '<button class="btn-gold" style="margin-top:8px;width:auto;padding:8px 12px;" onclick="forgeAtMerchant('+ownerId+','+slotIndex+')">鍛造亡球</button></div>';
+        html += '<button class="btn-gold" style="margin-top:8px;width:auto;padding:8px 12px;" onclick="forgeAtMerchant(\''+String(ownerId)+'\','+slotIndex+')">鍛造亡球</button></div>';
         html += '<div style="padding:12px;border:1px solid #c9a227;border-radius:12px;margin:8px 0;">';
         html += '<div style="font-weight:800;color:#e8c547;">駭客晶片</div>';
         html += '<div style="font-size:0.85rem;">材料：晶片核心 ×1（'+cores+'）＋ 電腦零件 ×1（'+parts+'）＋ 手續費 300</div>';
-        html += '<button class="btn-gold" style="margin-top:8px;width:auto;padding:8px 12px;" onclick="forgeHackerChip('+ownerId+','+slotIndex+')">鍛造晶片</button></div>';
+        html += '<button class="btn-gold" style="margin-top:8px;width:auto;padding:8px 12px;" onclick="forgeHackerChip(\''+String(ownerId)+'\','+slotIndex+')">鍛造晶片</button></div>';
         body.innerHTML = html;
+      } else if (mt === 'beggar') {
+        box.classList.add('merchant-modal-goods');
+        title.textContent = '🪙 乞丐（零件商）';
+        const stocks = Array.isArray(slot.stockList) ? slot.stockList : (Array.isArray(slot.stock) ? slot.stock : []);
+        let html = '<p style="font-size:0.85rem;color:#c9a227;">隨機零件 · 每樣 1～2 個</p>';
+        if (!stocks.length) html += '<p>目前沒有貨物</p>';
+        stocks.forEach(function(item, idx) {
+          const img = item.img || (TREASURE_ART && TREASURE_ART[item.imgKey]) || '';
+          const qty = item.qty != null ? item.qty : 1;
+          html += '<div style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid rgba(201,162,39,0.45);border-radius:10px;margin:8px 0;">';
+          if (img) html += '<img src="'+img+'" style="width:52px;height:52px;object-fit:contain;" />';
+          html += '<div style="flex:1;"><div style="font-weight:800;">'+item.name+'</div>';
+          html += '<div style="color:#e8c547;">'+item.price+' 元 · 剩 '+qty+'</div></div>';
+          if (qty < 1) html += '<button class="btn-navy" style="width:auto;padding:8px 12px;opacity:0.5;" disabled>售罄</button></div>';
+          else html += '<button class="btn-gold" style="width:auto;padding:8px 12px;" onclick="buyBeggarItem('+slotIndex+','+idx+')">購買</button></div>';
+        });
+        body.innerHTML = html;
+      } else {
+        title.textContent = '商人';
+        body.innerHTML = '<p style="color:#ccc;">未知商人類型</p>';
       }
-      mask.classList.add('show');
+      try { mask.style.removeProperty('display'); } catch(e) {} mask.classList.add('show');
+    }
+    function buyBeggarItem(slotIndex, itemIdx) {
+      const p = me();
+      const slot = resolveMerchantSlot('public', slotIndex);
+      if (!slot || slot.merchantType !== 'beggar') { showToast('不是乞丐攤', 'error'); return; }
+      const stocks = Array.isArray(slot.stockList) ? slot.stockList : [];
+      const item = stocks[itemIdx];
+      if (!item || (item.qty != null && item.qty < 1)) { showToast('售罄', 'error'); return; }
+      if (p.cash < item.price) { showToast('現金不足', 'error'); return; }
+      p.cash -= item.price; bankFunds += item.price;
+      if (item.kind === 'shard') setShardCount(getShardCount() + 1);
+      else if (item.kind === 'chip_core') setMat('chip_core', getMat('chip_core') + 1);
+      else if (item.kind === 'pc_parts') setMat('pc_parts', getMat('pc_parts') + 1);
+      if (item.qty != null) item.qty -= 1;
+      else item.qty = 0;
+      // 寫回公共市集
+      if (slot._merRef && Array.isArray(slot._merRef.stockList)) {
+        slot._merRef.stockList = stocks;
+      }
+      showToast('向乞丐購得 ' + item.name, 'success');
+      openPublicMerchant(slotIndex);
+      render();
+      if (typeof syncPush === 'function') syncPush();
     }
     function buyBlackItem(ownerId, slotIndex, itemIdx) {
       const p = me();
-      const owner = room.players.find(x => sameId(x.id, ownerId));
-      if (!owner) return;
-      const mk = ensureMarket(owner);
-      const slot = mk.slots[slotIndex];
+      const slot = resolveMerchantSlot(ownerId, slotIndex);
       if (!slot || slot.merchantType !== 'black') return;
       const stocks = Array.isArray(slot.stock) ? slot.stock : [];
       const item = stocks[itemIdx];
-      if (!item || item.qty < 1) { showToast('售罄', 'error'); return; }
+      if (!item || (item.qty != null && item.qty < 1)) { showToast('售罄', 'error'); return; }
       if (item.kind === 'orb') {
         if (!isCatalogUnlocked('finance_orb')) { showToast('圖鑑未解鎖：請購買碎片並鍛造（不解鎖圖鑑）', 'error'); return; }
         if (ownTreasure('finance_orb') || ownFinanceOrb() || hasTreasureUse('finance_orb')) { showToast('已持有金融亡球', 'error'); return; }
@@ -3106,10 +3242,17 @@
         addMat(item.kind, 1); item.qty = 0;
         showToast('購得' + item.name + '（本局材料）', 'success');
       }
+      try {
+        if (slot && slot._merRef && Array.isArray(slot.stock)) slot._merRef.stock = slot.stock;
+      } catch (e) {}
       try { renderBackpack(); renderMarketPanel(); } catch(e) {}
       render();
       if (typeof syncPush === 'function') syncPush();
-      closeModals();
+      // 保持商人視窗開啟以便繼續購買
+      try {
+        if (window._publicMerchSlot != null) openPublicMerchant(window._publicMerchSlot);
+        else closeModals();
+      } catch (e) { closeModals(); }
     }
     function forgeHackerChip(ownerId, slotIndex) {
       const p = me();
@@ -3183,21 +3326,34 @@
 
     function rollMerchantType() {
       const r = Math.random() * 100;
-      if (r < 5) return 'black';       // 5%
-      if (r < 18) return 'market';     // 13%
-      if (r < 38) return 'forge';      // 20%
-      return null; // 62% none
+      // 乞丐 5.76899%；黑商只賣寶物；貨物商人／鍛造維持
+      if (r < 5.76899) return 'beggar';
+      if (r < 5.76899 + 5) return 'black';
+      if (r < 5.76899 + 5 + 13) return 'market';
+      if (r < 5.76899 + 5 + 13 + 20) return 'forge';
+      return null;
     }
-    function buildBlackStock() {
-      // 兩樣商品：①金融系 ②駭客系
-      const financePool = [
-        { kind: 'orb', name: '金融亡球', price: 1500, imgKey: 'finance_orb' },
-        { kind: 'shard', name: '金融碎片', price: 1000, imgKey: 'finance_shard' }
-      ];
-      const hackerPool = [
-        { kind: 'hacker_chip', name: '駭客晶片', price: 1500, imgKey: 'hacker_chip' },
+    function buildBeggarStock() {
+      // 只賣寶物零件：金融碎片、晶片核心、電腦零件
+      const parts = [
+        { kind: 'shard', name: '金融碎片', price: 1000, imgKey: 'finance_shard' },
         { kind: 'chip_core', name: '晶片核心', price: 1000, imgKey: 'chip_core' },
         { kind: 'pc_parts', name: '電腦零件', price: 800, imgKey: 'pc_parts' }
+      ];
+      const shuffled = parts.slice().sort(function(){ return Math.random() - 0.5; });
+      const picks = shuffled.slice(0, 2).map(function(it) {
+        const qty = Math.random() < 0.28 ? 2 : 1;
+        return Object.assign({}, it, { qty: qty });
+      });
+      return picks;
+    }
+    function buildBlackStock() {
+      // 黑商只賣完整寶物（不賣零件）
+      const financePool = [
+        { kind: 'orb', name: '金融亡球', price: 1500, imgKey: 'finance_orb' }
+      ];
+      const hackerPool = [
+        { kind: 'hacker_chip', name: '駭客晶片', price: 1500, imgKey: 'hacker_chip' }
       ];
       const a = financePool[Math.floor(Math.random() * financePool.length)];
       const b = hackerPool[Math.floor(Math.random() * hackerPool.length)];
@@ -3235,147 +3391,246 @@
       return picks;
     }
     function tickMarketsOnNewRound() {
-      (room.players || []).forEach(pl => {
-        const mk = ensureMarket(pl);
-        for (let i = 0; i < 3; i++) {
-          const s = mk.slots[i];
-          if (!s) continue;
-          if (s.roundsLeft != null) {
-            s.roundsLeft -= 1;
-            if (s.roundsLeft <= 0) {
-              const wasMerchant = s.type === 'merchant';
-              mk.slots[i] = null;
-              if (wasMerchant && sameId(pl.id, myId)) {
-                try { showSideNotice('🏪 商人離開', '空間 ' + (i + 1) + ' 的商人已在第 3 個買貨回合離開'); } catch (e) {}
-              }
-            }
+      const pm = ensurePublicMarket();
+      clearSealsIfNeeded();
+      // 商人回合倒數 / 離場
+      for (let i = 0; i < pm.slots.length; i++) {
+        const s = pm.slots[i];
+        if (!s || !s.merchant) continue;
+        if (s.merchant.roundsLeft != null) {
+          s.merchant.roundsLeft -= 1;
+          if (s.merchant.roundsLeft <= 0) {
+            s.merchant = null;
+            try { showSideNotice('🏪 商人離開', '公共市集第 ' + (i + 1) + ' 格商人已離開'); } catch (e) {}
           }
         }
-        // spawn merchants into empty unlocked slots
-        const arrived = [];
-        const hasForgeGlobal = (room.players || []).some(function(op) {
-          const om = op.market;
-          return om && Array.isArray(om.slots) && om.slots.some(function(s) { return s && s.type === 'merchant' && s.merchantType === 'forge'; });
-        });
-        let forgeUsedThisTick = hasForgeGlobal;
-        for (let i = 0; i < mk.unlocked; i++) {
-          if (mk.slots[i]) continue;
-          let mt = rollMerchantType();
-          if (!mt) continue;
-          // 全場市集同時最多一個鍛造商人
-          if (mt === 'forge' && forgeUsedThisTick) {
-            // 改抽其他或放棄
-            const r2 = Math.random() * 100;
-            if (r2 < 5) mt = 'black';
-            else if (r2 < 18) mt = 'market';
-            else continue;
-          }
-          const slot = { type: 'merchant', merchantType: mt, roundsLeft: 2 }; // 本買貨回合+下1回合，第3個買貨回合離開
-          if (mt === 'black') slot.stock = buildBlackStock(); // array of 2 items
-          if (mt === 'market') slot.stockList = buildMarketGoodsStock();
-          if (mt === 'forge') { slot.stock = { kind: 'forge' }; forgeUsedThisTick = true; }
-          mk.slots[i] = slot;
-          const label = mt === 'black' ? '地下黑商' : (mt === 'market' ? '貨物商人' : '鍛造商人');
-          arrived.push('空間' + (i + 1) + '：' + label);
+      }
+      // 未購買攤位上的商人立即清除
+      for (let i = 0; i < pm.slots.length; i++) {
+        const s = pm.slots[i];
+        if (s && s.ownedBy == null && s.merchant) s.merchant = null;
+      }
+      // 進駐：僅「玩家已購買」且無建築、無商人的攤位
+      const hasForge = pm.slots.some(function(s) { return s && s.merchant && s.merchant.merchantType === 'forge'; });
+      let forgeUsed = hasForge;
+      for (let i = 0; i < pm.slots.length; i++) {
+        const s = pm.slots[i];
+        if (!s || s.ownedBy == null || s.building || s.merchant) continue;
+        let mt = rollMerchantType();
+        if (!mt) continue;
+        if (mt === 'forge' && forgeUsed) {
+          const r2 = Math.random() * 100;
+          if (r2 < 5) mt = 'black';
+          else if (r2 < 18) mt = 'market';
+          else if (r2 < 24) mt = 'beggar';
+          else continue;
         }
-        if (arrived.length && sameId(pl.id, myId)) {
-          showSideNotice('🏪 市集來客', arrived.join('、') + ' 已進駐（停留 2 回合）');
-        }
-      });
-    }
-    function unlockMarketSlot() {
-      const p = me();
-      if (!p) { showToast('玩家資料未載入', 'error'); return; }
-      // 解鎖不強制輪到自己，只要有錢即可（方便操作）
-      const mk = ensureMarket(p);
-      if (mk.unlocked >= 3) { showToast('市集空間已全部解鎖', 'success'); return; }
-      const cost = marketUnlockCost(mk.unlocked);
-      if ((p.cash || 0) < cost) { showToast('現金不足（需 ' + cost + '）', 'error'); return; }
-      p.cash -= cost;
-      bankFunds += cost;
-      mk.unlocked = (mk.unlocked || 0) + 1;
-      // 確保對應格為空位狀態
-      if (!Array.isArray(mk.slots)) mk.slots = [null, null, null];
-      while (mk.slots.length < 3) mk.slots.push(null);
-      const idx = mk.unlocked - 1;
-      if (mk.slots[idx] == null) mk.slots[idx] = null;
-      showSideNotice('🏪 市集解鎖', '空間 ' + mk.unlocked + ' 已解鎖（空位）－' + cost + ' 元');
-      showToast('市集空間 ' + mk.unlocked + ' 已解鎖（空位）', 'success');
-      try { renderMarketPanel(); } catch (e) {}
-      try { render(); } catch (e) {}
-      if (typeof syncPush === 'function') syncPush();
-    }
-    function rentMarketSlot(ownerId, slotIndex) {
-      const p = me();
-      const owner = room.players.find(x => sameId(x.id, ownerId));
-      if (!owner) return;
-      if (sameId(ownerId, myId)) { showToast('不能租自己的市集', 'error'); return; }
-      const mk = ensureMarket(owner);
-      if (slotIndex >= mk.unlocked) { showToast('該空間尚未解鎖', 'error'); return; }
-      if (mk.slots[slotIndex]) { showToast('該空間已被占用', 'error'); return; }
-      if (p.cash < 300) { showToast('租金 300，現金不足', 'error'); return; }
-      // 向主人提出申請（聯機廣播；單機直接彈主人確認）
-      const req = { ownerId: Number(ownerId), slotIndex: slotIndex, fromId: Number(p.id), fromName: p.name };
-      if (isOnlineMode() && window.GameNet) {
-        try {
-          GameNet.sendEvent('rent_request', req);
-          showToast('已向「' + owner.name + '」提出租借申請', 'success');
-        } catch (e) {
-          showToast('申請送出失敗', 'error');
-        }
-      } else {
-        // 單機測試：直接對自己彈確認（模擬主人）
-        openRentAsk(req);
+        const mer = { merchantType: mt, roundsLeft: 2 };
+        if (mt === 'black') mer.stock = buildBlackStock();
+        if (mt === 'market') mer.stockList = buildMarketGoodsStock();
+        if (mt === 'forge') { mer.stock = { kind: 'forge' }; forgeUsed = true; }
+        if (mt === 'beggar') mer.stockList = buildBeggarStock();
+        s.merchant = mer;
+        const label = mt === 'black' ? '地下黑商' : mt === 'market' ? '貨物商人' : mt === 'forge' ? '鍛造商人' : '乞丐';
+        try { showSideNotice('🏪 公共市集', '第 ' + (i + 1) + ' 格：' + label + ' 進駐'); } catch (e) {}
       }
     }
-    function openRentAsk(req) {
-      const mask = document.getElementById('rentAskMask');
-      const title = document.getElementById('rentAskTitle');
-      const msg = document.getElementById('rentAskMsg');
-      if (!mask) return;
+
+    function buildOnMarket(slotIndex, kind) {
+      const p = me();
+      if (!p) { showToast('玩家資料未載入', 'error'); return; }
+      if (phase !== 'buy') { showToast('請在買貨階段蓋建築', 'error'); return; }
+      if (typeof isPlayerSealed === 'function' && isPlayerSealed(p)) { showToast('你已被查封，無法蓋建築', 'error'); return; }
+      const pm = ensurePublicMarket();
+      const si = Number(slotIndex);
+      const s = pm.slots[si];
+      if (!s) { showToast('攤位不存在', 'error'); return; }
+      if (s.building) { showToast('此攤已有建築', 'error'); return; }
+      if (s.tenantId) { showToast('有租客時無法蓋建築，請先結束租約', 'error'); return; }
+      if (s.merchant) { showToast('有商人進駐時無法蓋建築', 'error'); return; }
+      if (s.ownedBy != null && !sameId(s.ownedBy, p.id)) {
+        showToast('只能在自己的攤位上蓋建築', 'error'); return;
+      }
+      if (kind === 'bank') {
+        if (!hasJob(p, 'bank')) { showToast('需要銀行職業才能蓋銀行', 'error'); return; }
+        if (pm.slots.some(function(x){ return x && x.building === 'bank'; })) {
+          showToast('場上已有銀行建築', 'error'); return;
+        }
+      } else if (kind === 'gov') {
+        if (!hasJob(p, 'politician')) { showToast('需要政治家職業才能蓋政府', 'error'); return; }
+        if (pm.slots.some(function(x){ return x && x.building === 'gov'; })) {
+          showToast('場上已有政府建築', 'error'); return;
+        }
+      } else {
+        showToast('未知建築類型', 'error'); return;
+      }
+      const cost = 1000;
+      if ((p.cash || 0) < cost) { showToast('現金不足 ' + cost, 'error'); return; }
+      p.cash -= cost;
+      bankFunds += cost;
+      if (s.ownedBy == null) s.ownedBy = p.id;
+      s.building = kind;
+      s.tenantId = null;
+      s.merchant = null;
+      if (kind === 'bank' && (pm.bankRate == null || pm.bankRate <= 0)) pm.bankRate = 0.2;
+      showToast('已在第 ' + (si + 1) + ' 攤蓋上' + (kind === 'bank' ? '🏦 銀行' : '🏛 政府') + '（-1000）', 'success');
+      try { renderMarketPanel(); } catch (e) {}
+      render();
+      if (typeof syncPush === 'function') syncPush();
+    }
+    function setBankRate(pct) {
+      const p = me();
+      if (!p || !hasJob(p, 'bank')) { showToast('只有銀行職業可調利率', 'error'); return; }
+      const pm = ensurePublicMarket();
+      if (!pm.slots.some(function(s) { return s && s.building === 'bank'; })) {
+        showToast('需先在公共市集蓋銀行才能調利率', 'error'); return;
+      }
+      if (typeof isPlayerSealed === 'function' && isPlayerSealed(p)) { showToast('銀行能力被凍結（查封中）', 'error'); return; }
+      let r = Number(pct);
+      if (r > 1) r = r / 100;
+      r = Math.max(0.2, Math.min(0.5, r));
+      pm.bankRate = r;
+      showToast('借貸利率已設為 ' + Math.round(r * 100) + '%', 'success');
+      try { renderMarketPanel(); } catch (e) {}
+      if (typeof syncPush === 'function') syncPush();
+    }
+
+    function unlockMarketSlot() {
+      // 購買公共市集空攤位：500；已被買走則只能租
+      const p = me();
+      if (!p) { showToast('玩家資料未載入', 'error'); return; }
+      if (isPlayerSealed(p)) { showToast('你已被查封，無法購買市集', 'error'); return; }
+      const pm = ensurePublicMarket();
+      const freeIdx = pm.slots.findIndex(function(s) { return s && s.ownedBy == null && !s.building; });
+      if (freeIdx < 0) { showToast('沒有可購買的空攤位（已被買光或有建築）', 'error'); return; }
+      const cost = 500;
+      if ((p.cash || 0) < cost) { showToast('現金不足（需 500）', 'error'); return; }
+      p.cash -= cost;
+      bankFunds += cost;
+      pm.slots[freeIdx].ownedBy = p.id;
+      pm.slots[freeIdx].tenantId = null;
+      showToast('已購買公共市集第 ' + (freeIdx + 1) + ' 攤位', 'success');
+      try { renderMarketPanel(); } catch (e) {}
+      render();
+      if (typeof syncPush === 'function') syncPush();
+    }
+
+    function sellMarketSlot(slotIndex) {
+      const p = me();
+      const pm = ensurePublicMarket();
+      const s = pm.slots[slotIndex];
+      if (!s || !sameId(s.ownedBy, p.id)) { showToast('這不是你的攤位', 'error'); return; }
+      if (s.building) { showToast('請先拆除／無法在有建築時賣攤', 'error'); return; }
+      s.ownedBy = null;
+      s.tenantId = null;
+      s.merchant = null; // 賣掉攤位商人立刻消失
+      p.cash += 500;
+      bankFunds -= 500;
+      showToast('已賣出市集攤位 +500', 'success');
+      try { renderMarketPanel(); } catch (e) {}
+      render();
+      if (typeof syncPush === 'function') syncPush();
+    }
+
+    
+    function chargeMarketRentsOnBuyRound() {
+      const pm = ensurePublicMarket();
+      (pm.slots || []).forEach(function(s, idx) {
+        if (!s || !s.tenantId || s.ownedBy == null) return;
+        const tenant = (room.players || []).find(function(pl) { return sameId(pl.id, s.tenantId); });
+        const owner = (room.players || []).find(function(pl) { return sameId(pl.id, s.ownedBy); });
+        if (!tenant) { s.tenantId = null; return; }
+        if ((tenant.cash || 0) < 300) {
+          s.tenantId = null;
+          try { showSideNotice('🏪 租約', (tenant.name||'') + ' 現金不足，第 ' + (idx+1) + ' 攤租約解除'); } catch(e) {}
+          return;
+        }
+        tenant.cash -= 300;
+        if (owner) owner.cash += 300; else bankFunds += 300;
+      });
+    }
+
+    function requestRentMarketSlot(slotIndex) {
+      const p = me();
+      if (!p) return;
+      if (isPlayerSealed(p)) { showToast('你已被查封，無法租攤', 'error'); return; }
+      if (phase !== 'buy') { showToast('請在買貨階段申請租借', 'error'); return; }
+      const pm = ensurePublicMarket();
+      const s = pm.slots[slotIndex];
+      if (!s || s.ownedBy == null) { showToast('此攤未出售，請先購買空攤', 'error'); return; }
+      if (sameId(s.ownedBy, p.id)) { showToast('這是你自己的攤位', 'error'); return; }
+      if (s.building) { showToast('此攤有建築，不可租借', 'error'); return; }
+      if (s.tenantId) { showToast('此攤已有人租用', 'error'); return; }
+      if ((p.cash || 0) < 300) { showToast('租金需 300（先確認有現金）', 'error'); return; }
+      const owner = (room.players || []).find(function(pl) { return sameId(pl.id, s.ownedBy); });
+      if (!owner) { showToast('找不到攤主', 'error'); return; }
+      const req = { fromId: p.id, fromName: p.name, ownerId: owner.id, slotIndex: slotIndex };
+      // 線上：通知攤主；單機：直接彈給自己測
+      if (isOnlineMode() && window.GameNet) {
+        try { GameNet.sendEvent('rent_request', req); } catch (e) {}
+        showToast('已向「' + owner.name + '」申請租借第 ' + (slotIndex + 1) + ' 攤', 'success');
+      } else {
+        // 單機：模擬攤主收到申請
+        window._pendingRentReq = req;
+        showRentAskUI(req);
+      }
+    }
+    function showRentAskUI(req) {
       window._pendingRentReq = req;
-      if (title) title.textContent = '市集租借申請';
-      if (msg) msg.textContent = '「' + (req.fromName || '玩家') + '」想租用你的市集空間 ' + (Number(req.slotIndex) + 1) + '。同意後對方將先支付 300 租金進駐。';
-      mask.classList.add('show');
-    }
-    function closeRentAsk() {
       const mask = document.getElementById('rentAskMask');
-      if (mask) mask.classList.remove('show');
-      window._pendingRentReq = null;
+      const msg = document.getElementById('rentAskMsg');
+      const title = document.getElementById('rentAskTitle');
+      if (title) title.textContent = '市集租借申請';
+      if (msg) msg.textContent = (req.fromName || '玩家') + ' 申請租借第 ' + (Number(req.slotIndex) + 1) + ' 攤，租金 300（先付後租）。是否同意？';
+      if (mask) {
+        try { mask.style.removeProperty('display'); } catch (e) {}
+        mask.classList.add('show');
+      }
     }
+    function endMarketTenant(slotIndex) {
+      const p = me();
+      const pm = ensurePublicMarket();
+      const s = pm.slots[slotIndex];
+      if (!s || !sameId(s.ownedBy, p.id)) { showToast('只有攤主可結束租約', 'error'); return; }
+      s.tenantId = null;
+      showToast('已結束第 ' + (slotIndex + 1) + ' 攤租約', 'success');
+      try { renderMarketPanel(); } catch (e) {}
+      render();
+      if (typeof syncPush === 'function') syncPush();
+    }
+    // 相容舊名
+    function rentMarketSlot(slotIndex) { requestRentMarketSlot(slotIndex); }
     function acceptRentRequest() {
       const req = window._pendingRentReq;
       if (!req) { closeRentAsk(); return; }
       const owner = me();
-      if (!sameId(owner.id, req.ownerId)) { showToast('只有市集主人可決定', 'error'); closeRentAsk(); return; }
-      const tenant = room.players.find(x => sameId(x.id, req.fromId));
-      const mk = ensureMarket(owner);
+      if (!sameId(owner.id, req.ownerId)) { showToast('只有攤主可決定', 'error'); closeRentAsk(); return; }
+      const tenant = (room.players || []).find(function(x) { return sameId(x.id, req.fromId); });
+      const pm = ensurePublicMarket();
       const si = Number(req.slotIndex);
-      if (si >= mk.unlocked || mk.slots[si]) {
-        showToast('該空間無法進駐', 'error');
-        closeRentAsk();
-        if (isOnlineMode() && window.GameNet) {
-          try { GameNet.sendEvent('rent_result', { ok: false, ...req }); } catch (e) {}
-        }
-        return;
+      const s = pm.slots[si];
+      if (!s || !sameId(s.ownedBy, owner.id)) {
+        showToast('攤位狀態已變', 'error'); closeRentAsk(); return;
       }
-      if (!tenant || tenant.cash < 300) {
-        showToast('對方現金不足 300', 'error');
-        closeRentAsk();
+      if (s.tenantId) { showToast('此攤已有人租用', 'error'); closeRentAsk(); return; }
+      if (s.building) { showToast('此攤已有建築', 'error'); closeRentAsk(); return; }
+      if (!tenant || (tenant.cash || 0) < 300) {
+        showToast('對方現金不足 300', 'error'); closeRentAsk();
         if (isOnlineMode() && window.GameNet) {
-          try { GameNet.sendEvent('rent_result', { ok: false, reason: 'cash', ...req }); } catch (e) {}
+          try { GameNet.sendEvent('rent_result', { ok: false, reason: 'cash', fromId: req.fromId, slotIndex: si }); } catch (e) {}
         }
         return;
       }
       tenant.cash -= 300;
       owner.cash += 300;
-      mk.slots[si] = { type: 'player', playerId: tenant.id, playerName: tenant.name, roundsLeft: 1 };
+      s.tenantId = tenant.id;
       closeRentAsk();
-      showSideNotice('🏪 租約成立', '「' + tenant.name + '」已進駐空間 ' + (si + 1));
+      showSideNotice('🏪 租約', (tenant.name || '') + ' 已租下第 ' + (si + 1) + ' 攤');
+      try { renderMarketPanel(); } catch (e) {}
       render();
       if (typeof syncPush === 'function') syncPush();
       if (isOnlineMode() && window.GameNet) {
-        try { GameNet.sendEvent('rent_result', { ok: true, ...req, slotIndex: si }); } catch (e) {}
+        try { GameNet.sendEvent('rent_result', { ok: true, fromId: req.fromId, ownerId: owner.id, slotIndex: si }); } catch (e) {}
       }
     }
     function rejectRentRequest() {
@@ -3445,18 +3700,16 @@
     }
     function buyFromMarketMerchant(ownerId, slotIndex, goodsId) {
       const p = me();
-      const owner = room.players.find(x => sameId(x.id, ownerId));
-      if (!owner) return;
-      const mk = ensureMarket(owner);
-      const slot = mk.slots[slotIndex];
-      if (!slot || slot.merchantType !== 'market') return;
+      const slot = resolveMerchantSlot(ownerId, slotIndex);
+      if (!slot || slot.merchantType !== 'market') { showToast('此攤不是貨物商人', 'error'); return; }
       const item = (slot.stockList || []).find(x => x.id === goodsId);
-      if (!item || item.qty < 1) { showToast('售罄', 'error'); return; }
+      if (!item || (item.qty != null && item.qty < 1)) { showToast('售罄', 'error'); return; }
       if (p.cash < item.price) { showToast('現金不足', 'error'); return; }
       p.cash -= item.price;
       bankFunds += item.price;
       p.holdings[item.id] = (p.holdings[item.id] || 0) + 1;
-      item.qty -= 1;
+      if (item.qty != null) item.qty -= 1;
+      if (slot._merRef && Array.isArray(slot._merRef.stockList)) slot._merRef.stockList = slot.stockList;
       // 商人貨源獨立：不扣場上棋盤庫存（場上庫存只隨玩家向盤面買／賣變動）
       showToast('從貨物商人購得 ' + item.name, 'success');
       render();
@@ -3464,11 +3717,8 @@
     }
     function forgeAtMerchant(ownerId, slotIndex) {
       const p = me();
-      const owner = room.players.find(x => sameId(x.id, ownerId));
-      if (!owner) return;
-      const mk = ensureMarket(owner);
-      const slot = mk.slots[slotIndex];
-      if (!slot || slot.merchantType !== 'forge') return;
+      const slot = resolveMerchantSlot(ownerId, slotIndex);
+      if (!slot || slot.merchantType !== 'forge') { showToast('此攤不是鍛造商人', 'error'); return; }
       const shards = getShardCount();
       if (shards < 2) { showToast('需要 2 枚金融碎片', 'error'); return; }
       if (p.cash < 300) { showToast('手續費 300，現金不足', 'error'); return; }
@@ -3629,27 +3879,48 @@
       if (m) m.classList.remove('show');
     }
     function renderActionBar() {
+      if (typeof phase !== 'undefined' && phase && phase !== 'setup') window._gameStarted = true;
+      if (typeof round !== 'undefined' && round >= 1 && phase) window._gameStarted = true;
       const bar = document.getElementById('actionBar');
       const pauseBtn = `<button type="button" class="btn-pause" title="選單" onclick="openPauseMenu()"><span class="pause-ico" aria-hidden="true"><i></i><i></i></span></button>`;
-      if (phase === 'setup') {
+      if (window._gameEnded || phase === 'ended') {
+        bar.innerHTML = '<span style="color:#e8c547;font-weight:800;">🏆 本局已結束</span>'
+          + '<button type="button" class="btn-gold" onclick="showSettleModalForced()">查看結算</button>'
+          + pauseBtn;
+        return;
+      }
+      if (phase === 'setup' && !window._gameStarted) {
         bar.innerHTML = '<span style="color:#c9a227;font-size:0.9rem;">開場準備中，請稍候…</span>' + pauseBtn;
         return;
       }
       if (phase === 'bid') {
-        bar.innerHTML = '<span style="color:#e8c547;font-size:0.95rem;font-weight:700;">買順序：喊價中…</span>' + pauseBtn;
-        return;
-      }
-      if (!isMyTurn()) {
-        bar.innerHTML = `<span style="color:#e8c547;font-size:0.95rem;font-weight:700;">⏳ 輪到「${currentTurnName()}」</span>` + pauseBtn;
+        const pb = me();
+        let jb = '';
+        if (pb) {
+          if (hasJob(pb, 'privileged')) jb += '<button type="button" class="btn-navy" onclick="openPrivilegePanel()">💀特權</button>';
+          if (hasJob(pb, 'gangster')) jb += '<button type="button" class="btn-navy" onclick="openGangsterPanel()">💩黑幫</button>';
+          if (hasJob(pb, 'politician')) jb += '<button type="button" class="btn-navy" onclick="openPoliticianPanel()">😎政治</button>';
+          if (hasJob(pb, 'risk_investor')) jb += '<button type="button" class="btn-gold" onclick="openRiskInvestorPanel()">7️⃣風險</button>';
+          if (hasJob(pb, 'landlord')) jb += '<button type="button" class="btn-gold" onclick="openLandlordRentPanel()">🏠收租</button>';
+          if (hasJob(pb, 'bank')) jb += '<button type="button" class="btn-navy" onclick="openBankJobPanel()">🏦銀行</button>';
+        }
+        bar.innerHTML = '<span style="color:#e8c547;font-size:0.95rem;font-weight:700;">買順序：喊價中…</span>' + jb + pauseBtn;
         return;
       }
       const p = me();
-      initJobExtraState(p);
+      if (p) initJobExtraState(p);
       let jobBtns = '';
-      if (hasJob(p, 'privileged')) jobBtns += `<button class="btn-navy" onclick="openPrivilegePanel()">💀特權</button>`;
-      if (hasJob(p, 'gangster')) jobBtns += `<button class="btn-navy" onclick="openGangsterPanel()">💩黑幫</button>`;
-      if (hasJob(p, 'politician')) jobBtns += `<button class="btn-navy" onclick="openPoliticianPanel()">😎政治</button>`;
-      if (hasJob(p, 'risk_investor')) jobBtns += `<button class="btn-gold" onclick="openRiskInvestorPanel()">7️⃣風險</button>`;
+      if (p && hasJob(p, 'privileged')) jobBtns += `<button type="button" class="btn-navy" onclick="openPrivilegePanel()">💀特權</button>`;
+      if (p && hasJob(p, 'gangster')) jobBtns += `<button type="button" class="btn-navy" onclick="openGangsterPanel()">💩黑幫</button>`;
+      if (p && hasJob(p, 'politician')) jobBtns += `<button type="button" class="btn-navy" onclick="openPoliticianPanel()">😎政治</button>`;
+      if (p && hasJob(p, 'risk_investor')) jobBtns += `<button type="button" class="btn-gold" onclick="openRiskInvestorPanel()">7️⃣風險</button>`;
+      if (p && hasJob(p, 'landlord')) jobBtns += `<button type="button" class="btn-gold" onclick="openLandlordRentPanel()">🏠收租</button>`;
+      if (p && hasJob(p, 'bank')) jobBtns += `<button type="button" class="btn-navy" onclick="openBankJobPanel()">🏦銀行</button>`;
+
+      if (!isMyTurn()) {
+        bar.innerHTML = `<span style="color:#e8c547;font-size:0.95rem;font-weight:700;">⏳ 輪到「${currentTurnName()}」</span>` + jobBtns + pauseBtn;
+        return;
+      }
       if (phase === 'fluctuate') {
         if (playerHasPlayedFluctuate(p)) {
           bar.innerHTML = `
@@ -3705,6 +3976,12 @@
     function renderImmediate() {
       const p = me();
       if (!p) return;
+      // 換人／換階段時強制重繪牌組亮暗
+      const _tk = String(currentTurnId) + '|' + String(phase);
+      if (window._lastRenderTurnKey !== _tk) {
+        window._lastRenderTurnKey = _tk;
+        _cardsSig = {};
+      }
       if (!Array.isArray(p.cards)) p.cards = [];
       if (!Array.isArray(p.privateCards)) p.privateCards = [];
       const cashEl = document.getElementById('cashDisplay');
@@ -3860,18 +4137,25 @@
         return;
       }
       const selKey = (selectedCards || []).filter(function(s){ return s.from === from; }).map(function(s){ return s.index; }).join(',');
-      const sig = from + '|' + cards.map(function(c){ return (c.good||c.id||'') + (c.value||c.val||''); }).join(',') + '|' + selKey;
+      const turnKey = String(currentTurnId) + '|' + String(phase) + '|' + (typeof isMyTurn==='function' && isMyTurn() ? '1' : '0');
+      const sig = from + '|' + cards.map(function(c){ return (c.good||c.id||'') + (c.value||c.val||''); }).join(',') + '|' + selKey + '|' + turnKey;
       if (_cardsSig[containerId] === sig) return;
       _cardsSig[containerId] = sig;
       el.innerHTML = cards.map((c, i) => {
         const isSel = selectedCards.some(s => s.from === from && s.index === i);
         const goodCls = 'card-' + (c.good || 'cotton');
         const cls = goodCls + ' ' + (c.value > 0 ? 'plus' : 'minus') + (from === 'private' ? ' private' : '') + (isSel ? ' selected' : '');
-        let clickable = true;
-        if (phase !== 'fluctuate' && (from === 'mine' || from === 'neighbor')) {
-          clickable = false;
+        // 只有「波動階段 + 輪到自己 + 尚未出過」公開牌才可點、才亮
+        let clickable = false;
+        const myTurnNow = (typeof isMyTurn === 'function') && isMyTurn();
+        const played = (typeof playerHasPlayedFluctuate === 'function') && playerHasPlayedFluctuate(me());
+        if (from === 'mine' || from === 'neighbor') {
+          clickable = (phase === 'fluctuate' && myTurnNow && !played);
+        } else if (from === 'private') {
+          if (phase === 'fluctuate') clickable = myTurnNow && !played;
+          else if (phase === 'buy' && myTurnNow) clickable = true; // 買貨可賣私有牌
         }
-        const style = clickable ? '' : 'opacity:0.5;pointer-events:none;';
+        const style = clickable ? '' : 'opacity:0.45;pointer-events:none;filter:grayscale(0.25);';
         const handler = clickable
           ? (from === 'private' && phase !== 'fluctuate'
               ? `onclick="openSellPrivate(${i})"`
@@ -4050,7 +4334,33 @@
       showToast(`已賣出私有牌，取回 150 元`, 'success');
     }
     function closeModals() {
-      document.querySelectorAll('.modal-mask').forEach(m => m.classList.remove('show'));
+      document.querySelectorAll('.modal-mask').forEach(function(m) {
+        m.classList.remove('show');
+        try { m.style.removeProperty('display'); } catch (e) { try { m.style.display = ''; } catch (e2) {} }
+      });
+      ['bankJobModal','landlordRentModal','jobMasterOffer','jobMasterPick'].forEach(function(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('show');
+        try { el.style.removeProperty('display'); } catch (e) { try { el.style.display = ''; } catch (e2) {} }
+      });
+      // 清掉可能殘留的全螢幕擋點層
+      try {
+        const cinema = document.getElementById('cinemaMask');
+        if (cinema) { cinema.classList.remove('show'); cinema.style.removeProperty('display'); }
+        const settle = document.getElementById('jobSettleOverlay');
+        if (settle) { settle.classList.remove('show'); settle.style.removeProperty('display'); }
+        const riskWin = document.getElementById('riskWinOverlay');
+        if (riskWin) { riskWin.classList.remove('show'); riskWin.style.removeProperty('display'); }
+      } catch (e) {}
+    }
+
+    function openModalById(id) {
+      const el = document.getElementById(id);
+      if (!el) return null;
+      try { el.style.removeProperty('display'); } catch (e) { el.style.display = ''; }
+      el.classList.add('show');
+      return el;
     }
 
     // ===== 數量輸入：上下箭頭 + 鍵盤，超過上限自動鎖最高 =====
@@ -4128,7 +4438,7 @@
       document.getElementById('buyQtyHint').textContent = `範圍 1～${g.stock}（超過會自動改為上限）`;
       window._buyGoodId = id;
       updateBuyTotal();
-      document.getElementById('buyModal').classList.add('show');
+      openModalById('buyModal');
     }
     function updateBuyTotal() {
       const id = window._buyGoodId;
@@ -4178,7 +4488,7 @@
       document.getElementById('sellQty').value = 1;
       document.getElementById('sellQtyHint').textContent = `範圍 1～${hold}（超過會自動改為上限）`;
       window._sellGoodId = id;
-      document.getElementById('sellModal').classList.add('show');
+      openModalById('sellModal');
     }
 
     function openBorrowModal() {
@@ -4188,7 +4498,7 @@
         p.debt = 0; p.debtAnchor = 0; p.repaidThisTurn = 0;
       }
       if ((p.debt || 0) > 0) {
-        showToast('尚有未清償債務。下一回合內還清 100% 後即可再借', 'error');
+        showToast('尚有未清償債務。請先還款：本回合可還，累計一次還滿 100% 後即可再借', 'error');
         return;
       }
       const remain = BORROW_LIMIT - (p.borrowedThisRound || 0);
@@ -4205,7 +4515,7 @@
       qtyLimits.borrowAmount = { min: 50, max: remain, step: 50 };
       document.getElementById('borrowAmount').value = 50;
       document.getElementById('borrowAmountHint').textContent = `可借 50～${remain}（上限 ${BORROW_LIMIT}；還清後可再借）`;
-      document.getElementById('borrowModal').classList.add('show');
+      openModalById('borrowModal');
     }
 
     function minRepayAmount(p) {
@@ -4248,7 +4558,7 @@
         (already >= need50
           ? `已達門檻，可再補 ${remainTo100} 一次結清。`
           : `未滿 100% 本金不減少；可分次湊滿 ${full} 結清。`);
-      document.getElementById('repayModal').classList.add('show');
+      openModalById('repayModal');
     }
 
     function rightsFeeDue(player, kind, goodId) {
@@ -4283,7 +4593,9 @@
     }
 
     function confirmBuy() {
+      if (!assertGameNotEnded("買貨")) return;
       if (!isMyTurn()) { showToast('還沒輪到你', 'error'); return; }
+      if (isPlayerSealed(me())) { showToast('你已被查封，無法買賣貨物', 'error'); return; }
       if (mustRepayThisTurn && me().debt > 0) { showToast('請先完成最低還款，才能買賣', 'error'); openRepayModal(); return; }
       const id = window._buyGoodId;
       const g = GOODS.find(x => x.id === id);
@@ -4308,7 +4620,9 @@
     }
 
     function confirmSell() {
+      if (!assertGameNotEnded("賣貨")) return;
       if (!isMyTurn()) { showToast('還沒輪到你', 'error'); return; }
+      if (isPlayerSealed(me())) { showToast('你已被查封，無法買賣貨物', 'error'); return; }
       const id = window._sellGoodId;
       const g = GOODS.find(x => x.id === id);
       const qty = readQty('sellQty');
@@ -4474,14 +4788,15 @@
         return;
       }
       const g = GOODS.find(x => x.id === goodId);
-      // 一般物權賣價：與買價同公式的持有價值；TANGA 特殊物權賣價 = 棋盤現價×2（低於買價×20，無法洗錢）
+      // 一般物權：持有價值；特殊物權賣價 = 現價×5 − 10000（可為負＝倒貼）
       let val = rightUnitValue(g);
       if (g && (g.special || g.id === 'tanga')) {
-        val = Math.max(0, Math.round(g.price * 2));
+        val = Math.round(g.price * 5) - 10000;
       }
       goodsRights[goodId] = null;
-      p.cash += val;
-      bankFunds -= val;
+      p.cash += val; // 負數則直接扣錢
+      if (val >= 0) bankFunds -= val;
+      else bankFunds += Math.abs(val);
       rightsSoldThisRound += 1;
       if (hasJob(p, 'rights_master') && countRights(p.id) < 4) {
         p.jobs = ensureJobs(p).filter(id => id !== 'rights_master');
@@ -4521,14 +4836,34 @@
       }
       document.getElementById('bigAlertTitle').textContent = title;
       document.getElementById('bigAlertMsg').textContent = msg;
-      mask.classList.add('show');
+      try { mask.style.removeProperty('display'); } catch(e) {} mask.classList.add('show');
     }
 
     function getBankPlayer() {
       return room.players.find(pl => hasJob(pl, 'bank')) || null;
     }
 
+    function applyRoundLoanInterest() {
+      // 每回合對仍欠債者加一輪利率利息（有銀行建築且有利率時）
+      const pm = ensurePublicMarket();
+      const hasBankBldg = pm.slots.some(function(s){ return s && s.building === 'bank'; });
+      if (!hasBankBldg || pm.bankRate == null) return;
+      const rate = Number(pm.bankRate) || 0;
+      if (rate <= 0) return;
+      const bank = (typeof getBankPlayer === 'function') ? getBankPlayer() : null;
+      (room.players || []).forEach(function(pl) {
+        if ((pl.debt || 0) <= 0) return;
+        if (hasJob(pl, 'bank')) return; // 銀行自貸不疊加此息
+        const add = Math.ceil((pl.debt || 0) * rate);
+        if (add <= 0) return;
+        pl.debt += add;
+        pl.debtAnchor = (pl.debtAnchor || pl.debt) + add;
+        if (bank && !sameId(bank.id, pl.id) && !isPlayerSealed(bank)) bank.cash += add;
+        else bankFunds += add;
+      });
+    }
     function confirmBorrow() {
+      if (!assertGameNotEnded("借貸")) return;
       // debt tracking patched below
       const p = me();
       let amount = readQty('borrowAmount');
@@ -4573,24 +4908,44 @@
         return;
       }
 
-      // 場上有銀行且不是自己：由銀行決定利息 10%～50%
-      if (bank && bank.id !== p.id) {
-        window._pendingBorrow = { playerId: p.id, amount };
-        closeModals();
-        openBankInterestModal(amount);
-        return;
+      // 公共市集有銀行建築且已設利率：本金 + 利息（每回合再加一輪利息在結算時處理）
+      const pm = ensurePublicMarket();
+      const hasBankBldg = pm.slots.some(function(s){ return s && s.building === 'bank'; });
+      let interest = 0;
+      let rate = 0;
+      // 利率僅作用於「借貸」：有銀行建築且已設定利率時，借款人應還 = 本金 + 利息
+      const bankSealed = bank ? isPlayerSealed(bank) : false;
+      if (hasBankBldg && pm.bankRate != null && !bankSealed) {
+        rate = Number(pm.bankRate) || 0;
+        if (rate > 0) interest = Math.ceil(amount * rate);
       }
-
-      // 無銀行：向遊戲庫借（應還全額；每回合最低為基準50%）
+      const totalOwe = amount + interest;
       p.cash += amount;
-      p.debt += amount;
-      p.debtAnchor = (p.debtAnchor || 0) + amount;
-      trackLifetimeDebt(amount);
+      p.debt += totalOwe;
+      p.debtAnchor = (p.debtAnchor || 0) + totalOwe;
+      p.loanPrincipal = (p.loanPrincipal || 0) + amount;
+      p.loanRate = rate;
+      trackLifetimeDebt(totalOwe);
       p.borrowedThisRound += amount;
+      p.repaidThisTurn = 0;
+      p.debtAtTurnStart = p.debtAnchor;
+      // 剛借完本回合不強制鎖操作，但可立刻還款
+      mustRepayThisTurn = false;
       bankFunds -= amount;
+      // 利息進銀行玩家
+      if (interest > 0 && bank && !sameId(bank.id, p.id)) {
+        bank.cash += interest;
+      } else if (interest > 0) {
+        bankFunds += interest;
+      }
       closeModals();
       render();
-      showToast(`已借入 ${amount}。每回合至少還本金 50%；同一回合湊滿 100% 才結清，否則下回合仍要還 50%`, 'success');
+      if (interest > 0) {
+        showToast('已借入 ' + amount + '（利率 ' + Math.round(rate*100) + '%／利息 ' + interest + '），應還 ' + totalOwe + '。可立即點「還款」', 'success');
+      } else {
+        showToast('已借入 ' + amount + '，應還 ' + totalOwe + '。可立即點「還款」；每回合至少還基準 50% 直到一次還清 100%', 'success');
+      }
+      try { checkWin(); } catch (e) {}
     }
 
     function openBankInterestModal(amount) {
@@ -4660,10 +5015,14 @@
         p.repaidThisTurn = 0;
         p.debtAtTurnStart = 0;
         mustRepayThisTurn = false;
-        // 結清後可再借（仍受本回合 BORROW_LIMIT 剩餘額度限制）
+        p.loanPrincipal = 0;
+        p.loanRate = 0;
+        // 結清後可立刻再借（仍受本回合 BORROW_LIMIT 剩餘額度限制）
         closeModals();
         render();
-        showToast(`已湊滿 ${full}（100%），債務結清，可再借`, 'success');
+        const remainLimit = Math.max(0, BORROW_LIMIT - (p.borrowedThisRound || 0));
+        showToast('債務已結清！本回合還可借額度 ' + remainLimit, 'success');
+        if (typeof syncPush === 'function') syncPush();
         return;
       }
 
@@ -4685,6 +5044,7 @@
     }
 
     function playCards() {
+      if (!assertGameNotEnded("出牌")) return;
       if (!isMyTurn()) { showToast('還沒輪到你', 'error'); return; }
       if (phase !== 'fluctuate') {
         showToast('現在不是波動出牌階段', 'error');
@@ -4860,11 +5220,20 @@
     }
 
     function endGameSettle(fromNet) {
+      window._gameEnded = true;
+      try { phase = 'ended'; } catch (e) {}
+      try { turnDeadline = 0; } catch (e) {}
+      try { clearBuyPhaseTimer(); } catch (e) {}
       if (!fromNet && isOnlineMode() && window.GameNet) {
-        try { GameNet.sendEvent('game_end_settle', {}); } catch (e) {}
+        try {
+          GameNet.sendEvent('game_end_settle', {
+            winnerId: window._winnerId || null,
+            reason: window._winReason || '',
+            fromPlayerId: myId
+          });
+        } catch (e) {}
       }
-      closeModals();
-      clearBuyPhaseTimer();
+      try { closeModals(); } catch (e) {}
       const ranked = [...room.players]
         .map(pl => ({ id: pl.id, name: pl.name, total: totalAssets(pl), cash: pl.cash, hold: holdValue(pl), debt: pl.debt }))
         .sort((a, b) => b.total - a.total);
@@ -4915,8 +5284,17 @@
         </div>`;
       });
       html += `<p style="margin-top:10px;font-size:0.85rem;">遊戲庫資金：${bankFunds}</p>`;
-      document.getElementById('settleList').innerHTML = html;
-      document.getElementById('settleModal').classList.add('show');
+      const settleList = document.getElementById('settleList');
+      if (settleList) settleList.innerHTML = html;
+      const title = document.getElementById('settleTitle');
+      if (title) {
+        title.textContent = window._winReason
+          ? ('遊戲結束 — ' + (window._winReason || ''))
+          : '遊戲結束 — 結算';
+      }
+      showSettleModalForced();
+      try { renderActionBar(); } catch (e) {}
+      try { render(); } catch (e) {}
     }
 
     let pickGoodId = null;
@@ -5302,7 +5680,7 @@
         const mEl = document.getElementById('gcMsg');
         if (tEl) tEl.textContent = title || '確認';
         if (mEl) mEl.textContent = msg || '確定嗎？';
-        if (mask) mask.classList.add('show');
+        if (mask) try { mask.style.removeProperty('display'); } catch(e) {} mask.classList.add('show');
       });
     }
     function _gcAnswer(ok) {
@@ -5327,6 +5705,7 @@
       endGameSettle();
     }
     function endPhase(fromRefillModal) {
+      if (!assertGameNotEnded("結束階段")) return;
       const p = me();
       if (!isMyTurn()) {
         showToast('還沒輪到你，請等待「' + currentTurnName() + '」操作完成', 'error');
@@ -5349,6 +5728,7 @@
         setPlayerPlayedFluctuate(p, false);
         selectedCards = [];
         _cardsSig = {};
+        try { tryOfferJobMaster(); } catch (e) {}
         // 下一位；若全員完成買貨 → 進入波動，從第一位開始
         if (allPhaseDone()) {
           clearBuyPhaseTimer();
@@ -5470,21 +5850,86 @@
       }
     }
 
-    function checkWin() {
-      // 聯機：淨資產≥12000 且同時擁有 4 個職業
-      if (!isOnlineMode()) return;
-      let hit = false;
-      (room.players || []).forEach(pl => {
-        ensureJobs(pl);
-        const jobs = (pl.jobs || []).filter(j => j && j !== 'rights_master');
-        // 物權主宰也算一個職業
-        const jobCount = (pl.jobs || []).length;
-        if (totalAssets(pl) >= 12000 && jobCount >= 4) hit = true;
-      });
-      if (hit) {
-        showToast('有玩家淨資產達 12000 且擁有 4 個職業，遊戲結束！', 'success');
-        endGameSettle();
+    function isTestSoloMode() {
+      // 單機且僅 1 人、或標記測試模式：不強制勝負
+      try {
+        if (window._forceTestMode) return true;
+        if (!isOnlineMode() && (room.players || []).length <= 1) return true;
+      } catch (e) {}
+      return false;
+    }
+    function countJobsForWin(pl) {
+      ensureJobs(pl);
+      // 職業主宰視為 2；物權主宰算 1
+      let n = 0;
+      const jobs = pl.jobs || [];
+      if (jobs.indexOf('job_master') >= 0) {
+        n += 2;
+        jobs.forEach(function(j) {
+          if (j && j !== 'job_master') n += 1;
+        });
+      } else {
+        n = jobs.filter(Boolean).length;
       }
+      return n;
+    }
+    function forceGameEnd(winner, reason) {
+      if (window._gameEnded) {
+        try { showSettleModalForced(); } catch (e) {}
+        return;
+      }
+      window._gameEnded = true;
+      window._winnerId = winner ? winner.id : null;
+      window._winReason = reason || '';
+      try { phase = 'ended'; } catch (e) {}
+      try { turnDeadline = 0; } catch (e) {}
+      try { clearBuyPhaseTimer(); } catch (e) {}
+      try { clearInterval(window._turnTimer); } catch (e) {}
+      try { closeModals(); } catch (e) {}
+      try {
+        showSideNotice('🏆 遊戲結束', (winner && winner.name ? winner.name : '玩家') + ' 獲勝' + (reason ? '（' + reason + '）' : ''));
+      } catch (e) {}
+      showToast((winner && winner.name ? winner.name : '玩家') + ' 獲勝！' + (reason || ''), 'success');
+      if (isOnlineMode() && window.GameNet) {
+        try {
+          GameNet.sendEvent('game_end_settle', {
+            winnerId: winner ? winner.id : null,
+            reason: reason || '',
+            fromPlayerId: myId
+          });
+        } catch (e) {}
+      }
+      try { endGameSettle(true); } catch (e) {
+        try { endGameSettle(); } catch (e2) {}
+      }
+    }
+    function showSettleModalForced() {
+      const m = document.getElementById('settleModal');
+      if (!m) return;
+      try { m.style.removeProperty('display'); } catch (e) {}
+      m.classList.add('show');
+      m.style.zIndex = '60000';
+    }
+    function checkWin() {
+      // 淨資產≥14000 或 職業數≥4 任一達標即勝 → 強制結束
+      if (window._gameEnded) return;
+      if (isTestSoloMode()) return;
+      let winner = null;
+      let reason = '';
+      (room.players || []).forEach(function(pl) {
+        if (winner) return;
+        const jobCount = countJobsForWin(pl);
+        const assets = totalAssets(pl);
+        if (assets >= 14000) { winner = pl; reason = '淨資產達到 14000'; }
+        else if (jobCount >= 4) { winner = pl; reason = '同時擁有 4 個職業'; }
+      });
+      if (winner) forceGameEnd(winner, reason);
+    }
+    function assertGameNotEnded(actionName) {
+      if (!window._gameEnded) return true;
+      showToast('本局已結束，無法' + (actionName || '操作'), 'error');
+      try { showSettleModalForced(); } catch (e) {}
+      return false;
     }
 
     function showPlayerHoldings(pid) {
@@ -5617,11 +6062,81 @@
     }
 
     let pendingJobId = null;
+    
+    function showJobExclusiveModal(modalId) {
+      try { if (typeof hideCinema === 'function') hideCinema(); } catch (e) {}
+      try {
+        const cinema = document.getElementById('cinemaMask');
+        if (cinema) { cinema.classList.remove('show'); cinema.style.display = 'none'; }
+      } catch (e) {}
+      const all = ['privilegeModal','gangsterModal','politicianModal','riskInvestorModal','landlordRentModal','bankJobModal','jobMasterOffer','jobMasterPick'];
+      all.forEach(function(id) {
+        if (id === modalId) return;
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('show');
+        try { el.style.display = 'none'; } catch (e) {}
+      });
+      let mask = document.getElementById(modalId);
+      if (!mask) {
+        mask = document.createElement('div');
+        mask.id = modalId;
+        mask.className = 'modal-mask';
+        document.body.appendChild(mask);
+      }
+      try { mask.style.removeProperty('display'); } catch (e) { mask.style.display = ''; }
+      try { mask.style.removeProperty('display'); } catch(e) {} mask.classList.add('show');
+      mask.style.zIndex = '50050';
+      const box = mask.querySelector('.modal-box') || mask.querySelector('.modal') || mask.firstElementChild;
+      if (box && box.style) {
+        box.style.pointerEvents = 'auto';
+        box.style.position = 'relative';
+        box.style.zIndex = '1';
+        box.style.maxHeight = 'min(85vh, 640px)';
+        box.style.overflowY = 'auto';
+      }
+      return true;
+    }
+
+    function closeJobExclusiveModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (!el) return;
+      el.classList.remove('show');
+      try { el.style.removeProperty('display'); } catch (e) { el.style.display = ''; }
+      try { el.onclick = null; } catch (e) {}
+    }
+
+    
+    function openBankJobPanel() {
+      const p = me();
+      if (!hasJob(p, 'bank')) { showToast('你不是銀行', 'error'); return; }
+      const pm = ensurePublicMarket();
+      const hasB = (pm.slots || []).some(function(s){ return s && s.building === 'bank'; });
+      const rate = pm.bankRate != null ? Math.round(Number(pm.bankRate) * 100) + '%' : '未設定（預設 20%）';
+      let ov = document.getElementById('bankJobModal');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'bankJobModal';
+        ov.className = 'modal-mask';
+        document.body.appendChild(ov);
+      }
+      ov.innerHTML = '<div class="modal-box" style="max-width:400px;width:92vw;pointer-events:auto;">'
+        + '<h3 style="margin:0 0 10px;">🏦 銀行業面</h3>'
+        + '<p style="color:#5a3a22;line-height:1.5;">建築：' + (hasB ? '已在公共市集蓋銀行' : '尚未蓋銀行（市集攤位可蓋，1000 元）') + '</p>'
+        + '<p style="color:#1a5c38;font-weight:800;">目前借貸利率：' + rate + '</p>'
+        + '<p style="font-size:0.85rem;color:#5a3a22;">利率請至公共市集「銀行」攤位用滑桿調整（20%～50%）。此利率只影響借貸應還金額。</p>'
+        + '<button type="button" class="btn-navy" style="width:100%;margin-top:12px;padding:12px;" onclick="closeJobExclusiveModal(\'bankJobModal\')">關閉</button>'
+        + '</div>';
+      showJobExclusiveModal('bankJobModal');
+    }
+
     function openPrivilegePanel() {
       const p = me();
       if (!hasJob(p, 'privileged')) { showToast('你不是特權者', 'error'); return; }
       initJobExtraState(p);
       const body = document.getElementById('privilegeBody');
+      if (!body) { showToast('特權頁面載入失敗', 'error'); return; }
+      if (!p.privUnlock) p.privUnlock = { ab2: false, ab3: false };
       const u2 = p.privUnlock.ab2, u3 = p.privUnlock.ab3;
       const bigBtn = 'width:100%;margin-top:10px;padding:14px 12px;font-size:1rem;font-weight:800;border-radius:12px;min-height:48px;';
       body.innerHTML = `
@@ -5647,7 +6162,7 @@
           ${u3&&!p.privIncomeSnatchUsed?`<button class="btn-red" style="${bigBtn}" onclick="privSnatchIncome()">收取本回合預計職業收入</button>`:''}
           ${u3&&p.privIncomeSnatchUsed?'<div style="color:#9b2226;margin-top:8px;font-weight:700;">本局已使用</div>':''}
         </div>`;
-      document.getElementById('privilegeModal').classList.add('show');
+      showJobExclusiveModal('privilegeModal');
     }
     function unlockPriv(n) {
       const p = me();
@@ -5731,8 +6246,7 @@
           + '<div style="margin-top:12px;font-size:0.8rem;color:#5a3a22;line-height:1.45;" id="riskBetSummary"></div>';
       }
       renderRiskBetSummary();
-      const mask = document.getElementById('riskInvestorModal');
-      if (mask) mask.classList.add('show');
+      showJobExclusiveModal('riskInvestorModal');
     }
     function renderRiskBetSummary() {
       const el = document.getElementById('riskBetSummary');
@@ -5959,6 +6473,7 @@ function openGangsterPanel() {
       initJobExtraState(p);
       const taken = p.gangsterGoodsTakenRound === round;
       const body = document.getElementById('gangsterBody');
+      if (!body) { showToast('黑幫頁面載入失敗', 'error'); return; }
       const bigBtn = 'width:100%;margin-top:10px;padding:14px 12px;font-size:1rem;font-weight:800;border-radius:12px;min-height:48px;';
       body.innerHTML = `
         <div style="padding:14px;border:2px solid #c9a227;border-radius:14px;background:rgba(255,255,255,0.4);margin-bottom:10px;">
@@ -5977,7 +6492,7 @@ function openGangsterPanel() {
           }).join('') : ''}
         </div>
         <p style="font-size:0.85rem;color:#5a3a22;margin-top:12px;line-height:1.4;">強制順位第 1 會在「買順序」結算時自動生效（正牌優先於複製）。</p>`;
-      document.getElementById('gangsterModal').classList.add('show');
+      showJobExclusiveModal('gangsterModal');
     }
     function gangsterTakeGood(gid) {
       const p = me();
@@ -6011,6 +6526,7 @@ function openGangsterPanel() {
         ensureJobs(pl).forEach(jid => { if (jid !== 'rights_master') takenOnField[jid] = pl; });
       });
       const body = document.getElementById('politicianBody');
+      if (!body) { showToast('政治家頁面載入失敗', 'error'); return; }
       const bigBtn = 'width:100%;margin-top:10px;padding:14px 12px;font-size:1rem;font-weight:800;border-radius:12px;min-height:48px;';
       body.innerHTML = `
         <div style="padding:12px;border:2px solid #c9a227;border-radius:14px;background:rgba(255,255,255,0.4);margin-bottom:10px;">
@@ -6028,7 +6544,7 @@ function openGangsterPanel() {
           }).join('') || '<div style="margin-top:8px;">場上無可複製職業</div>'}
         </div>
         <button class="btn-red" style="${bigBtn}" onclick="politicianDemand()">向資產最高者索取（1000）</button>`;
-      document.getElementById('politicianModal').classList.add('show');
+      showJobExclusiveModal('politicianModal');
     }
     function politicianCopy(jid) {
       const p = me();
@@ -6093,7 +6609,7 @@ function openGangsterPanel() {
         </div>`;
       }
 
-      document.getElementById('jobPickGrid').innerHTML = sellHtml + JOBS.map(j => {
+      document.getElementById('jobPickGrid').innerHTML = sellHtml + JOBS.filter(j => !j.unbuyable).map(j => {
         const taken = isJobTaken(j.id, p.id);
         const takenBy = getJobPlayer(j.id);
         const mine = hasJob(p, j.id);
@@ -6111,7 +6627,7 @@ function openGangsterPanel() {
           <div class="jp-status" style="color:${soon?'#8a6e4a':(mine?'#1b6b3a':'#3d2414')};">${status}</div>
         </div>`;
       }).join('');
-      document.getElementById('jobModal').classList.add('show');
+      openModalById('jobModal');
     }
     function pickJob(id) {
       const p = me();
@@ -6188,6 +6704,8 @@ function openGangsterPanel() {
       render();
       if (typeof syncPush === 'function') syncPush();
       showToast(`已就任「${job.title}」（可再選其他職業）`, 'success');
+      try { tryOfferJobMaster(); } catch (e) {}
+      try { checkWin(); } catch (e) {}
     }
 
     function openSellJobModal() {
@@ -6229,6 +6747,10 @@ function openGangsterPanel() {
     function sellJob(jobId) {
       if (jobId === 'rights_master') {
         showToast('物權主宰不可手動賣掉（物權少於 4 時會自動解除）', 'error');
+        return;
+      }
+      if (jobId === 'job_master') {
+        showToast('職業主宰不可賣出', 'error');
         return;
       }
       const p = me();
@@ -6304,6 +6826,7 @@ function openGangsterPanel() {
       return Number(a) === Number(b);
     }
     function isMyTurn() {
+      if (window._gameEnded || phase === 'ended') return false;
       if (!setupDone) return false;
       if (spectating) return false;
       if (currentTurnId == null || currentTurnId === '') return true;
@@ -6348,7 +6871,7 @@ function openGangsterPanel() {
       const mask = document.getElementById('cinemaMask');
       const tEl = document.getElementById('cinemaTitle');
       const sEl = document.getElementById('cinemaSub');
-      mask.classList.add('show');
+      try { mask.style.removeProperty('display'); } catch(e) {} mask.classList.add('show');
       const sameTitle = (tEl.textContent === (title || ''));
       if (!sameTitle) {
         tEl.textContent = title || '';
@@ -6681,6 +7204,8 @@ function openGangsterPanel() {
         pl.borrowedThisRound = 0;
         pl.bankBorrowedThisRound = false;
       });
+      try { applyRoundLoanInterest(); } catch (e) {}
+      clearSealsIfNeeded();
       randomizeTangaPrice();
       try { if (round >= 2) tickMarketsOnNewRound(); } catch (e) {}
       try { renderMarketPanel(); } catch (e) {}
@@ -6814,6 +7339,8 @@ function openGangsterPanel() {
         pl.borrowedThisRound = 0;
         pl.bankBorrowedThisRound = false;
       });
+      try { applyRoundLoanInterest(); } catch (e) {}
+      clearSealsIfNeeded();
       randomizeTangaPrice();
       try { if (round >= 2) tickMarketsOnNewRound(); } catch(e) {}
       try { renderMarketPanel(); } catch(e) {}
@@ -6978,6 +7505,7 @@ function openGangsterPanel() {
       });
       return {
         players: playersLite,
+        publicMarket: room.publicMarket ? JSON.parse(JSON.stringify(room.publicMarket)) : null,
         goods: GOODS.map(g => ({ id: g.id, price: g.price, stock: g.stock })),
         deckStock: Object.assign({}, deckStock),
         goodsRights: Object.assign({}, goodsRights),
@@ -7038,6 +7566,7 @@ function openGangsterPanel() {
             };
           });
           room.players = state.players;
+          if (state.publicMarket) room.publicMarket = state.publicMarket;
           (room.players || []).forEach(pl => {
             const prev = prevById[String(pl.id)];
             if (!prev) return;
@@ -7165,6 +7694,20 @@ function openGangsterPanel() {
         if (ev === 'play_reveal' && payload) {
           showPlayReveal(payload.name, payload.cards || []);
         }
+        if (ev === 'rent_request' && payload) {
+          // 只有攤主彈窗
+          if (sameId(payload.ownerId, myId)) {
+            showRentAskUI(payload);
+          }
+        }
+        if (ev === 'rent_result' && payload) {
+          if (payload.ok && sameId(payload.fromId, myId)) {
+            showToast('攤主已同意，你租下第 ' + (Number(payload.slotIndex)+1) + ' 攤', 'success');
+          } else if (!payload.ok && sameId(payload.fromId, myId)) {
+            showToast(payload.reason === 'cash' ? '租借失敗：現金不足' : '攤主婉拒了租借申請', 'error');
+          }
+          try { renderMarketPanel(); } catch (e) {}
+        }
         if (ev === 'phase_advance' && payload) {
           if (payload.turnOrder) turnOrder = payload.turnOrder.map(Number);
           if (payload.phase) phase = payload.phase;
@@ -7190,6 +7733,12 @@ function openGangsterPanel() {
           render();
         }
         if (ev === 'game_end_settle') {
+          window._gameEnded = true;
+          if (payload) {
+            if (payload.winnerId != null) window._winnerId = payload.winnerId;
+            if (payload.reason) window._winReason = payload.reason;
+          }
+          try { phase = 'ended'; } catch (e) {}
           endGameSettle(true);
         }
         if (ev === 'start_bid_round') {
