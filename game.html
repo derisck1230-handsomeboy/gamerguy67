@@ -2041,7 +2041,7 @@
       sessionTreasures = {};
     }
     function isCatalogUnlocked(key) {
-      // 僅代表「有資格在黑商購買成品」，開局不會得到寶物
+      // 大廳通行證：僅代表「有資格在黑商購買該成品」，不是本局已持有、也不能直接使用
       try {
         const m = JSON.parse(localStorage.getItem('lobbyMeta') || '{}');
         const tre = (m.treasures || {})[key];
@@ -2054,10 +2054,7 @@
       return false;
     }
     function hasTreasureUse(key) {
-      try {
-        const m = JSON.parse(localStorage.getItem('lobbyMeta') || '{}');
-        if (m.treasures && m.treasures[key] && m.treasures[key].owned) return true;
-      } catch (e) {}
+      // 僅本局透過黑商購買／鍛造獲得的寶物可用；大廳圖鑑只是購買資格
       return !!(sessionTreasures[key] && sessionTreasures[key].owned);
     }
     function grantSessionTreasure(key) {
@@ -3025,35 +3022,25 @@
     function getMat(k) { return sessionMats[k] || 0; }
     function addMat(k, n) { sessionMats[k] = Math.max(0, (sessionMats[k] || 0) + (n || 0)); }
     function ownTreasure(key) {
-      try {
-        const m = JSON.parse(localStorage.getItem('lobbyMeta') || '{}');
-        return !!(m.treasures && m.treasures[key] && m.treasures[key].owned);
-      } catch (e) { return false; }
+      // 局內持有（黑商／鍛造），與大廳圖鑑無關
+      return !!(sessionTreasures[key] && sessionTreasures[key].owned);
     }
     function grantTreasureOwned(key) {
-      try {
-        const m = JSON.parse(localStorage.getItem('lobbyMeta') || '{}');
-        if (!m.treasures) m.treasures = {};
-        if (!m.treasures[key]) m.treasures[key] = { owned: true, equipped: false, usesLeft: 2 };
-        else { m.treasures[key].owned = true; if (m.treasures[key].usesLeft == null) m.treasures[key].usesLeft = 2; }
-        localStorage.setItem('lobbyMeta', JSON.stringify(m));
-      } catch (e) {}
+      // 只記入本局，不寫入大廳「永久持有」
+      grantSessionTreasure(key);
     }
     function ownFinanceOrb() {
-      try {
-        const m = JSON.parse(localStorage.getItem('lobbyMeta') || '{}');
-        return !!(m.treasures && m.treasures.finance_orb && m.treasures.finance_orb.owned);
-      } catch (e) { return false; }
+      return hasTreasureUse('finance_orb');
     }
     function grantFinanceOrbOwned() {
+      // 本局獲得金融亡球（黑商或鍛造），大廳圖鑑不因此變成「已持有可直接用」
+      grantSessionTreasure('finance_orb');
       try {
-        const m = JSON.parse(localStorage.getItem('lobbyMeta') || '{}');
-        if (!m.treasures) m.treasures = {};
-        if (!m.treasures.finance_orb) m.treasures.finance_orb = { owned: true, equipped: false, usesLeft: 2 };
-        else { m.treasures.finance_orb.owned = true; if (m.treasures.finance_orb.usesLeft == null) m.treasures.finance_orb.usesLeft = 2; }
-        localStorage.setItem('lobbyMeta', JSON.stringify(m));
-        orbState.equipped = !!(m.treasures.finance_orb.equipped);
-        if (m.treasures.finance_orb.usesLeft != null) orbState.usesLeft = m.treasures.finance_orb.usesLeft;
+        if (!sessionTreasures.finance_orb.usesLeft) sessionTreasures.finance_orb.usesLeft = 2;
+        if (typeof orbState !== 'undefined') {
+          orbState.equipped = true;
+          orbState.usesLeft = sessionTreasures.finance_orb.usesLeft;
+        }
       } catch (e) {}
     }
     let _sideNoticeTimer = null;
@@ -5729,6 +5716,7 @@
         selectedCards = [];
         _cardsSig = {};
         try { tryOfferJobMaster(); } catch (e) {}
+        try { if (typeof syncPushNow === 'function') syncPushNow(); } catch (e) {}
         // 下一位；若全員完成買貨 → 進入波動，從第一位開始
         if (allPhaseDone()) {
           clearBuyPhaseTimer();
@@ -5764,6 +5752,17 @@
           turnDeadline = 0;
           showToast('你的買貨回合結束，交給「' + currentTurnName() + '」', 'success');
           try { startBuyPhaseTimer(true); } catch(e) {}
+          if (isOnlineMode() && window.GameNet) {
+            try {
+              GameNet.sendEvent('turn_done', {
+                phase: 'buy',
+                round: round,
+                phaseDoneIds: Object.assign({}, phaseDoneIds),
+                currentTurnId: currentTurnId
+              });
+            } catch (e) {}
+          }
+          try { if (typeof syncPushNow === 'function') syncPushNow(); else syncPush(); } catch (e) {}
         }
       } else if (phase === 'fluctuate') {
         // 波動結束：地主等能力收入自職業收成入帳
@@ -5813,6 +5812,7 @@
               } catch (e) {}
             }
             openBidRound();
+            try { if (typeof syncPushNow === 'function') syncPushNow(); else syncPush(); } catch (e) {}
           };
           // 流程：投資風險家中獎 → 當局現金結算動畫 → 喊價
           const afterRiskThenJob = function() {
@@ -5826,10 +5826,21 @@
         } else {
           let cur = nextTurnAfter(myId);
           let guard = 0;
-          while (phaseDoneIds[cur] && guard++ < 10) cur = nextTurnAfter(cur);
+          while ((phaseDoneIds[cur] || phaseDoneIds[String(cur)]) && guard++ < 10) cur = nextTurnAfter(cur);
           currentTurnId = Number(cur);
           turnDeadline = 0;
           showToast('你的出牌結束，交給「' + currentTurnName() + '」', 'success');
+          if (isOnlineMode() && window.GameNet) {
+            try {
+              GameNet.sendEvent('turn_done', {
+                phase: 'fluctuate',
+                round: round,
+                phaseDoneIds: Object.assign({}, phaseDoneIds),
+                currentTurnId: currentTurnId
+              });
+            } catch (e) {}
+          }
+          try { if (typeof syncPushNow === 'function') syncPushNow(); else syncPush(); } catch (e) {}
           try { startBuyPhaseTimer(true); } catch(e) {}
         }
       }
@@ -7344,7 +7355,24 @@ function openGangsterPanel() {
       randomizeTangaPrice();
       try { if (round >= 2) tickMarketsOnNewRound(); } catch(e) {}
       try { renderMarketPanel(); } catch(e) {}
-      try { if (typeof syncPush === 'function') syncPush(); } catch(e) {}
+      try {
+        if (isOnlineMode() && window.GameNet) {
+          GameNet.sendEvent('finish_bid', {
+            turnOrder: turnOrder.map(Number),
+            round: round,
+            currentTurnId: currentTurnId,
+            phase: 'buy'
+          });
+          GameNet.sendEvent('phase_advance', {
+            phase: 'buy',
+            round: round,
+            currentTurnId: currentTurnId,
+            turnOrder: turnOrder.map(Number),
+            phaseDoneIds: {}
+          });
+        }
+      } catch (e) {}
+      try { if (typeof syncPushNow === 'function') syncPushNow(); else if (typeof syncPush === 'function') syncPush(); } catch(e) {}
       const names = arr.map(x => x.name + '(' + x.bid + ')').join(' → ');
       showToast('第 ' + round + ' 回合買貨開始｜順序：' + names + '｜TANGA ' + ((GOODS.find(g=>g.id==='tanga')||{}).price||''), 'success');
       const meP = me();
@@ -7528,6 +7556,14 @@ function openGangsterPanel() {
         seatOrder: seatOrder,
         turnDeadline: turnDeadline,
         currentTurnId: currentTurnId,
+        bidState: (typeof bidState !== 'undefined' && bidState) ? {
+          active: !!bidState.active,
+          locked: !!bidState.locked,
+          timer: bidState.timer,
+          bids: Object.assign({}, bidState.bids || {}),
+          counts: Object.assign({}, bidState.counts || {}),
+          passed: Object.assign({}, bidState.passed || {})
+        } : null,
         ts: Date.now()
       };
     }
@@ -7613,6 +7649,16 @@ function openGangsterPanel() {
         if (state.setupDone != null) setupDone = state.setupDone;
         if (state._orbActiveUntil != null) room._orbActiveUntil = state._orbActiveUntil;
         if (state._orbOwnerId != null) room._orbOwnerId = state._orbOwnerId;
+        if (state.seatOrder && state.seatOrder.length) seatOrder = state.seatOrder.map(Number);
+        if (state.currentTurnId != null) currentTurnId = Number(state.currentTurnId);
+        if (state.bidState && typeof bidState !== 'undefined') {
+          bidState.active = !!state.bidState.active;
+          bidState.locked = !!state.bidState.locked;
+          if (state.bidState.timer != null) bidState.timer = state.bidState.timer;
+          bidState.bids = Object.assign({}, state.bidState.bids || {});
+          bidState.counts = Object.assign({}, state.bidState.counts || {});
+          bidState.passed = Object.assign({}, state.bidState.passed || {});
+        }
         if (state.firstPlayerId != null) firstPlayerId = state.firstPlayerId;
         if (state.currentTurnId != null) currentTurnId = state.currentTurnId;
         if (state.seatOrder) seatOrder = state.seatOrder;
@@ -7626,6 +7672,16 @@ function openGangsterPanel() {
           currentTurnId = cur;
         }
         if (setupDone) hideCinema();
+        try {
+          if (phase === 'bid' && bidState && bidState.active) {
+            const modal = document.getElementById('bidModal');
+            if (modal) { try { modal.style.removeProperty('display'); } catch(e){} modal.classList.add('show'); }
+            try { renderBidList(); } catch(e) {}
+          } else if (phase !== 'bid') {
+            const modal = document.getElementById('bidModal');
+            if (modal) modal.classList.remove('show');
+          }
+        } catch (e) {}
         render();
       } finally {
         _applyingNet = false;
@@ -7712,11 +7768,34 @@ function openGangsterPanel() {
           if (payload.turnOrder) turnOrder = payload.turnOrder.map(Number);
           if (payload.phase) phase = payload.phase;
           if (payload.round != null) round = payload.round;
-          if (payload.currentTurnId != null) currentTurnId = Number(payload.currentTurnId);
-          phaseDoneIds = payload.phaseDoneIds || {};
+          if (payload.currentTurnId != null && payload.currentTurnId !== '') {
+            currentTurnId = Number(payload.currentTurnId);
+          }
+          if (payload.phaseDoneIds) phaseDoneIds = Object.assign({}, payload.phaseDoneIds);
+          else phaseDoneIds = {};
           hasPlayedThisPhase = false;
           turnDeadline = 0;
-          try { startBuyPhaseTimer(true); } catch(e) {}
+          if (payload.phase === 'fluctuate') {
+            try { clearAllPlayedFluctuate(); } catch (e) {}
+            selectedCards = [];
+            try { startBuyPhaseTimer(true); } catch (e) {}
+          }
+          if (payload.phase === 'bid') {
+            phase = 'bid';
+            if (!bidState.active) {
+              try { openBidRound(); } catch (e) {}
+            } else {
+              const modal = document.getElementById('bidModal');
+              if (modal) { try { modal.style.removeProperty('display'); } catch (e) {} modal.classList.add('show'); }
+            }
+          }
+          if (payload.phase === 'buy') {
+            if (bidState) { bidState.active = false; bidState.locked = false; }
+            const modal = document.getElementById('bidModal');
+            if (modal) modal.classList.remove('show');
+            try { startBuyPhaseTimer(true); } catch (e) {}
+          }
+          try { renderActionBar(); } catch (e) {}
           render();
         }
         if (ev === 'turn_done' && payload) {
@@ -7724,6 +7803,9 @@ function openGangsterPanel() {
           if (payload.currentTurnId != null) currentTurnId = Number(payload.currentTurnId);
           if (payload.phase) phase = payload.phase;
           if (payload.round != null) round = payload.round;
+          hasPlayedThisPhase = !!(me() && playerHasPlayedFluctuate(me()));
+          try { renderActionBar(); } catch (e) {}
+          render();
           if (payload.turnDeadline) turnDeadline = payload.turnDeadline;
           if (payload.hasPlayedThisPhase != null && sameId(payload.playerId, myId)) {
             hasPlayedThisPhase = payload.hasPlayedThisPhase;
@@ -7743,17 +7825,53 @@ function openGangsterPanel() {
         }
         if (ev === 'start_bid_round') {
           if (payload && payload.round != null) round = Number(payload.round);
+          phase = 'bid';
           const doBid = function() {
             if (!bidState.active) openBidRound();
+            else {
+              const modal = document.getElementById('bidModal');
+              if (modal) { try { modal.style.removeProperty('display'); } catch (e) {} modal.classList.add('show'); }
+            }
+            try { renderBidList(); } catch (e) {}
             render();
           };
-          const afterJob = function() { showJobSettleCinema(doBid); };
+          const already = window._jobSettleDoneIds && (window._jobSettleDoneIds[myId] || window._jobSettleDoneIds[String(myId)]);
+          const afterJob = function() {
+            if (already) { doBid(); return; }
+            try { showJobSettleCinema(doBid); } catch (e) { doBid(); }
+          };
           const ov = document.getElementById('riskWinOverlay');
           if (ov && ov.classList.contains('show')) {
             window._pendingAfterRiskWin = afterJob;
           } else {
             afterJob();
           }
+        }
+        if (ev === 'bid_update' && payload) {
+          if (typeof bidState === 'undefined') return;
+          if (payload.bids) bidState.bids = Object.assign({}, bidState.bids, payload.bids);
+          if (payload.counts) bidState.counts = Object.assign({}, bidState.counts, payload.counts);
+          if (payload.passed) bidState.passed = Object.assign({}, bidState.passed, payload.passed);
+          if (payload.playerId != null && payload.value != null) {
+            bidState.bids[payload.playerId] = payload.value;
+            bidState.bids[String(payload.playerId)] = payload.value;
+          }
+          try { renderBidList(); } catch (e) {}
+          render();
+        }
+        if (ev === 'finish_bid' && payload) {
+          if (payload.turnOrder) turnOrder = payload.turnOrder.map(Number);
+          if (payload.round != null) round = Number(payload.round);
+          if (payload.currentTurnId != null) currentTurnId = Number(payload.currentTurnId);
+          phaseDoneIds = {};
+          phase = 'buy';
+          if (typeof bidState !== 'undefined') { bidState.active = false; bidState.locked = true; }
+          const modal = document.getElementById('bidModal');
+          if (modal) modal.classList.remove('show');
+          try { startBuyPhaseTimer(true); } catch (e) {}
+          showToast('買順序完成 → 第 ' + round + ' 回合買貨', 'success');
+          try { renderActionBar(); } catch (e) {}
+          render();
         }
         if (ev === 'rent_request' && payload) {
           if (sameId(payload.ownerId, myId)) openRentAsk(payload);
